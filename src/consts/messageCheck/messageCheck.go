@@ -3,9 +3,9 @@ package messageCheck
 import "github.com/miekg/dns"
 
 const (
-	// OpcodeQuery: `OPCODE` ≠ `QUERY` → `invalid`, `NOTIMP`
-	OpcodeQuery = dns.OpcodeQuery
+	// OPCODE_QUERY: `OPCODE` ≠ `QUERY` → `invalid`, `NOTIMP`
+	OPCODE_QUERY = dns.OpcodeQuery
 
-	// ClassIn: `QCLASS` ≠ `IN` (including `ANY`) → `invalid`, `NOTIMP`
-	ClassIn = dns.ClassINET
+	// CLASS_IN: `QCLASS` ≠ `IN` (including `ANY`) → `invalid`, `NOTIMP`
+	CLASS_IN = dns.ClassINET
 )

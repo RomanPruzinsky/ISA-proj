@@ -13,22 +13,22 @@ func main() {
 	switch result {
 	case config.HELP_CALLED:
 		{
-			os.Exit(exit.AllGood)
+			os.Exit(exit.ALL_GOOD)
 		}
 	case config.ERROR:
 		{
 			fmt.Fprintln(os.Stderr, "Wrong arguments, try ./isa-dnsproxy -h")
-			os.Exit(exit.Usage)
+			os.Exit(exit.USAGE)
 		}
 	case config.ALL_GOOD:
 		{
 			fmt.Printf("%+v\n", cfg)
-			os.Exit(exit.AllGood)
+			os.Exit(exit.ALL_GOOD)
 		}
 	default:
 		{
 			fmt.Fprintln(os.Stderr, "Internal error")
-			os.Exit(exit.Internal)
+			os.Exit(exit.INTERNAL)
 		}
 	}
 }

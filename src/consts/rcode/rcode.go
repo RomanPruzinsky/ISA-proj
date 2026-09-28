@@ -10,23 +10,23 @@ import (
 type Rcode int
 
 const (
-	// NoError: good
-	NoError Rcode = dns.RcodeSuccess
+	// NO_ERROR: good
+	NO_ERROR Rcode = dns.RcodeSuccess
 
-	// FormErr: rejected in steps 3–8 of Message processing
-	FormErr Rcode = dns.RcodeFormatError
+	// FORM_ERR: rejected in steps 3–8 of Message processing
+	FORM_ERR Rcode = dns.RcodeFormatError
 
-	// ServFail: query would have been sent to the upstream
-	ServFail Rcode = dns.RcodeServerFailure
+	// SERV_FAIL: query would have been sent to the upstream
+	SERV_FAIL Rcode = dns.RcodeServerFailure
 
-	// NxDomain: blocked / non existent
-	NxDomain Rcode = dns.RcodeNameError
+	// NX_DOMAIN: blocked / non existent
+	NX_DOMAIN Rcode = dns.RcodeNameError
 
-	// NotImp: rejected in steps 3–8 of Message processing
-	NotImp Rcode = dns.RcodeNotImplemented
+	// NOT_IMP: rejected in steps 3–8 of Message processing
+	NOT_IMP Rcode = dns.RcodeNotImplemented
 
-	// Refused: rejected in steps 3–8 of Message processing
-	Refused Rcode = dns.RcodeRefused
+	// REFUSED: rejected in steps 3–8 of Message processing
+	REFUSED Rcode = dns.RcodeRefused
 )
 
 // String: returns IANA or "RCODE<n>" if unregistered

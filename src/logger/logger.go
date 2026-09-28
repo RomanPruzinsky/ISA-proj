@@ -28,7 +28,7 @@ func Log(
 }
 
 func LogDropped(client netip.AddrPort) {
-	logOutput(client.String(), "-", "-", verdict.Dropped, "-")
+	logOutput(client.String(), "-", "-", verdict.DROPPED, "-")
 }
 
 ////////////// PUBLIC //////////////

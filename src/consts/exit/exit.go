@@ -1,18 +1,18 @@
 package exit
 
 const (
-	// AllGood: success
-	AllGood = 0
+	// ALL_GOOD: success
+	ALL_GOOD = 0
 
-	// Usage: wrong args
-	Usage = 64
+	// USAGE: wrong args
+	USAGE = 64
 
-	// Unavailable: socket cannot be bound
-	Unavailable = 69
+	// UNAVAILABLE: socket cannot be bound
+	UNAVAILABLE = 69
 
-	// Config: any error from format sections of `zone files` and `blocklists`
-	Config = 78
+	// CONFIG: any error from format sections of `zone files` and `blocklists`
+	CONFIG = 78
 
-	// Internal: internal error
-	Internal = 808
+	// INTERNAL: internal error
+	INTERNAL = 808
 )

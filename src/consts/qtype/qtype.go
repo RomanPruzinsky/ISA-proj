@@ -6,30 +6,30 @@ import "github.com/miekg/dns"
 type Type uint16
 
 const (
-	// Soa: mandatory zone record type
-	Soa Type = Type(dns.TypeSOA)
+	// SOA: mandatory zone record type
+	SOA Type = Type(dns.TypeSOA)
 
-	// Ns: mandatory zone record type
-	Ns Type = Type(dns.TypeNS)
+	// NS: mandatory zone record type
+	NS Type = Type(dns.TypeNS)
 
 	// A: mandatory zone record type
 	A Type = Type(dns.TypeA)
 
-	// Aaaa: mandatory zone record type
-	Aaaa Type = Type(dns.TypeAAAA)
+	// AAAA: mandatory zone record type
+	AAAA Type = Type(dns.TypeAAAA)
 
-	// Cname: mandatory zone record type, also decides the CNAME chain rule
-	Cname Type = Type(dns.TypeCNAME)
+	// CNAME: mandatory zone record type, also decides the CNAME chain rule
+	CNAME Type = Type(dns.TypeCNAME)
 
-	// Mx: mandatory zone record type
-	Mx Type = Type(dns.TypeMX)
+	// MX: mandatory zone record type
+	MX Type = Type(dns.TypeMX)
 
-	// Any: `ANY` MUST return every record set of the name
-	Any Type = Type(dns.TypeANY)
+	// ANY: `ANY` MUST return every record set of the name
+	ANY Type = Type(dns.TypeANY)
 
-	// Axfr: `QTYPE` = `AXFR` or `IXFR` → `invalid`, `REFUSED`
-	Axfr Type = Type(dns.TypeAXFR)
+	// AXFR: `QTYPE` = `AXFR` or `IXFR` → `invalid`, `REFUSED`
+	AXFR Type = Type(dns.TypeAXFR)
 
-	// Ixfr: `QTYPE` = `AXFR` or `IXFR` → `invalid`, `REFUSED`
-	Ixfr Type = Type(dns.TypeIXFR)
+	// IXFR: `QTYPE` = `AXFR` or `IXFR` → `invalid`, `REFUSED`
+	IXFR Type = Type(dns.TypeIXFR)
 )
