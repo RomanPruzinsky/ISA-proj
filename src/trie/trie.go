@@ -5,22 +5,22 @@ import (
 	"strings"
 )
 
-type node[T any] struct {
-	childrens map[string](*node[T])
+type Node[T any] struct {
+	childrens map[string](*Node[T])
 	value     *T
 }
 
-func New[T any]() *node[T] {
-	return &node[T]{}
+func New[T any]() *Node[T] {
+	return &Node[T]{}
 }
 
-func (root *node[T]) Insert(name string, value T) {
+func (root *Node[T]) Insert(name string, value T) {
 	elements := splitAndReverse(name)
 	current := root
 
 	for _, el := range elements {
 		if current.childrens == nil {
-			current.childrens = make(map[string]*node[T])
+			current.childrens = make(map[string]*Node[T])
 		}
 		if current.childrens[el] == nil {
 			current.childrens[el] = New[T]()
@@ -31,7 +31,7 @@ func (root *node[T]) Insert(name string, value T) {
 	current.value = &value
 }
 
-func (root *node[T]) GetLongest(name string) (value T, found bool) {
+func (root *Node[T]) GetLongest(name string) (value T, found bool) {
 	elements := splitAndReverse(name)
 	var lastMatching *T = nil
 	current := root

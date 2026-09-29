@@ -20,6 +20,10 @@ func main() {
 			fmt.Fprintln(os.Stderr, "Wrong arguments, try ./isa-dnsproxy -h")
 			os.Exit(exit.USAGE)
 		}
+	case config.FILE_ERROR:
+		{
+			os.Exit(exit.CONFIG)
+		}
 	case config.ALL_GOOD:
 		{
 			fmt.Printf("%+v\n", cfg)

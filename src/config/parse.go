@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"net/netip"
 	"net/url"
+	"os"
 	"slices"
 	"strconv"
 	"time"
+	"xpruzir00/isa-proj/src/config/blocklist"
+	"xpruzir00/isa-proj/src/config/zone"
 	"xpruzir00/isa-proj/src/consts/limits"
 )
 
@@ -16,6 +19,7 @@ const (
 	ALL_GOOD ArgsParsingResult = iota
 	HELP_CALLED
 	ERROR
+	FILE_ERROR
 )
 
 func Parse(args []string) (Config, ArgsParsingResult) {
@@ -30,6 +34,9 @@ func Parse(args []string) (Config, ArgsParsingResult) {
 	wasP := false
 	wasA := false
 	wasW := false
+
+	var zonePaths []string
+	var blocklistPaths []string
 
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
@@ -95,7 +102,7 @@ func Parse(args []string) (Config, ArgsParsingResult) {
 					return config, ERROR
 				}
 
-				config.ZoneFiles = append(config.ZoneFiles, value)
+				zonePaths = append(zonePaths, value)
 			}
 		case "-b":
 			{
@@ -104,7 +111,7 @@ func Parse(args []string) (Config, ArgsParsingResult) {
 					return config, ERROR
 				}
 
-				config.Blocklists = append(config.Blocklists, value)
+				blocklistPaths = append(blocklistPaths, value)
 			}
 		case "-w":
 			{
@@ -138,6 +145,20 @@ func Parse(args []string) (Config, ArgsParsingResult) {
 	if config.Upstream == nil {
 		return config, ERROR
 	}
+
+	zones, err := zone.Load(zonePaths)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return config, FILE_ERROR
+	}
+	config.Zones = zones
+
+	blocked, err := blocklist.Load(blocklistPaths)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return config, FILE_ERROR
+	}
+	config.Blocklist = blocked
 
 	return config, ALL_GOOD
 }

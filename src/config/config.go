@@ -4,7 +4,9 @@ import (
 	"net/netip"
 	"net/url"
 	"time"
+	"xpruzir00/isa-proj/src/config/zone"
 	"xpruzir00/isa-proj/src/consts/limits"
+	"xpruzir00/isa-proj/src/trie"
 )
 
 // Config: validated CLI arguments
@@ -18,11 +20,11 @@ type Config struct {
 	// Address: `-a ADDRESS`, zero value means all local addresses
 	Address netip.Addr
 
-	// ZoneFiles: `-z ZONEFILE`
-	ZoneFiles []string
+	// Zones: parsed `-z ZONEFILE` files
+	Zones *trie.Node[zone.Zone]
 
-	// Blocklists: `-b BLOCKLIST`
-	Blocklists []string
+	// Blocklist: names from parsed `-b BLOCKLIST` files
+	Blocklist *trie.Node[struct{}]
 
 	// Timeout: `-w TIMEOUT` in seconds
 	Timeout time.Duration
@@ -41,12 +43,12 @@ func (c Config) UseAllAddresses() bool {
 // DefaultConfig: Initializes to default data
 func DefaultConfig() Config {
 	return Config{
-		Upstream:   nil,
-		Port:       limits.PortDefault,
-		Address:    AllAddresses,
-		ZoneFiles:  nil,
-		Blocklists: nil,
-		Timeout:    limits.TimeoutDefault * time.Second,
-		Insecure:   false,
+		Upstream:  nil,
+		Port:      limits.PortDefault,
+		Address:   AllAddresses,
+		Zones:     nil,
+		Blocklist: nil,
+		Timeout:   limits.TimeoutDefault * time.Second,
+		Insecure:  false,
 	}
 }
