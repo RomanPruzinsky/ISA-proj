@@ -11,7 +11,7 @@ XLOGIN=xpruzir00
 
 SRC_DIR = src
 
-.PHONY: all c clean run zip test sudo-test units NixDevShellName shell
+.PHONY: all c clean run zip zipp test sudo-test units NixDevShellName shell
 
 ######################################
 ############## defauls ###############
@@ -66,3 +66,8 @@ zip: clean
 ######################################
 
 # nix develop ../dev-envs#go
+
+zipp:
+	rm -f $(XLOGIN)_zipp.zip
+	zip -r $(XLOGIN)_zipp.zip . -x "ipk*" "goDemo/*" "dev-envs/*" ".direnv/*" ".git/*" CLAUDE.md
+	cp $(XLOGIN)_zipp.zip ~/Downloads/
