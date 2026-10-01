@@ -2,12 +2,12 @@ package blocklist
 
 import (
 	"fmt"
-	"os"
 	"regexp"
 	"slices"
 	"strings"
 	"xpruzir00/isa-proj/src/config/zone"
 	"xpruzir00/isa-proj/src/consts/limits"
+	"xpruzir00/isa-proj/src/helpers"
 	"xpruzir00/isa-proj/src/trie"
 )
 
@@ -19,7 +19,7 @@ func Load(paths []string, zones *trie.Node[zone.Zone]) (*trie.Node[struct{}], er
 	blocked := trie.New[struct{}]()
 
 	for _, path := range paths {
-		lines, err := loadFile(path)
+		lines, err := helpers.LoadFile(path)
 		if err != nil {
 			return nil, err
 		}
@@ -38,7 +38,7 @@ func Load(paths []string, zones *trie.Node[zone.Zone]) (*trie.Node[struct{}], er
 			for _, address := range addresses {
 				name := strings.ToLower(strings.TrimSuffix(address, "."))
 				if !isValidName(name) {
-					return nil, buildErrorMessage(path, i+1, fmt.Sprintf("invalid name %q", address))
+					return nil, helpers.BuildErrorMessage(path, i+1, fmt.Sprintf("invalid name %q", address))
 				}
 				if isDigitsAndDotsOnlyOrLocalhost(name) {
 					continue
@@ -57,20 +57,6 @@ func Load(paths []string, zones *trie.Node[zone.Zone]) (*trie.Node[struct{}], er
 }
 
 ///////////////// MAIN //////////////////
-/////////////////////////////////////////
-/////////////// FILE LOAD ///////////////
-
-// loadFile: Reads file `path` and returns its lines
-func loadFile(path string) ([]string, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, buildErrorMessage(path, 0, "cannot open file")
-	}
-
-	return strings.Split(string(data), "\n"), nil
-}
-
-/////////////// FILE LOAD ///////////////
 /////////////////////////////////////////
 //////////// NAME VALIDATION ////////////
 
@@ -110,13 +96,4 @@ func isDigitsAndDotsOnlyOrLocalhost(name string) bool {
 }
 
 //////////// NAME VALIDATION ////////////
-/////////////////////////////////////////
-///////////////// ERROR /////////////////
-
-// buildErrorMessage: Creates error `<file>:<line>: <message>`
-func buildErrorMessage(file string, line int, message string) error {
-	return fmt.Errorf("%s:%d: %s", file, line, message)
-}
-
-///////////////// ERROR /////////////////
 /////////////////////////////////////////
