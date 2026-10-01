@@ -153,7 +153,7 @@ func Parse(args []string) (Config, ArgsParsingResult) {
 	}
 	config.Zones = zones
 
-	blocked, err := blocklist.Load(blocklistPaths)
+	blocked, err := blocklist.Load(blocklistPaths, zones)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return config, FILE_ERROR
