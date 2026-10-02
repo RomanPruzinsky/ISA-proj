@@ -15,17 +15,17 @@ import (
 ///////////////// MAIN //////////////////
 
 // Load: Parses blocklist files `paths` into trie of blocked names, error is `<file>:<line>: <message>`
-func Load(paths []string, zones *trie.Node[zone.Zone]) (*trie.Node[struct{}], error) {
+func Load(allPaths []string, zones *trie.Node[zone.Zone]) (*trie.Node[struct{}], error) {
 	blocked := trie.New[struct{}]()
 
-	for _, path := range paths {
+	for _, path := range allPaths {
 		lines, err := helpers.LoadFile(path)
 		if err != nil {
 			return nil, err
 		}
 
 		for i, lineEntry := range lines {
-			line, _, _ := strings.Cut(lineEntry, "#")
+			line := helpers.RemoveComment(lineEntry, "#")
 			addresses := strings.Fields(line)
 			if len(addresses) == 0 {
 				continue
@@ -36,7 +36,7 @@ func Load(paths []string, zones *trie.Node[zone.Zone]) (*trie.Node[struct{}], er
 			}
 
 			for _, address := range addresses {
-				name := strings.ToLower(strings.TrimSuffix(address, "."))
+				name := strings.ToLower(helpers.RemoveTrailingDot(address))
 				if !isValidName(name) {
 					return nil, helpers.BuildErrorMessage(path, i+1, fmt.Sprintf("invalid name %q", address))
 				}
