@@ -33,3 +33,8 @@ const (
 	// IXFR: `QTYPE` = `AXFR` or `IXFR` → `invalid`, `REFUSED`
 	IXFR Type = Type(dns.TypeIXFR)
 )
+
+// String: Returns name of `t`, for example `A`
+func (t Type) String() string {
+	return dns.TypeToString[uint16(t)]
+}
