@@ -74,8 +74,6 @@ func isValidName(name string) bool {
 	return len(name) <= limits.BlockListEntryMaxLen && nameRegex.MatchString(name)
 }
 
-var digitsAndDotsRegex = regexp.MustCompile(`^[0-9.]+$`)
-
 var hostsHeaderNames = []string{
 	"localhost",
 	"localhost.localdomain",
@@ -92,7 +90,7 @@ var hostsHeaderNames = []string{
 
 // isDigitsAndDotsOnlyOrLocalhost: Whether `name` is only digits and dots or hosts(5)
 func isDigitsAndDotsOnlyOrLocalhost(name string) bool {
-	return slices.Contains(hostsHeaderNames, name) || digitsAndDotsRegex.MatchString(name)
+	return slices.Contains(hostsHeaderNames, name) || helpers.IsDigitsAndDotsOnly(name)
 }
 
 //////////// NAME VALIDATION ////////////

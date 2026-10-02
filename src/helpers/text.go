@@ -1,6 +1,9 @@
 package helpers
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 /////////////////////////////////////////
 ///////////////// TEXT //////////////////
@@ -27,6 +30,20 @@ func AddTrailingDot(name string) string {
 // DotPlus: Returns "." + `name`
 func DotPlus(name string) string {
 	return "." + name
+}
+
+var digitsOnlyRegex = regexp.MustCompile(`^[0-9]+$`)
+
+var digitsAndDotsRegex = regexp.MustCompile(`^[0-9.]+$`)
+
+// IsDigitsOnly: Whether `value` is non-empty and has only digits
+func IsDigitsOnly(value string) bool {
+	return digitsOnlyRegex.MatchString(value)
+}
+
+// IsDigitsAndDotsOnly: Whether `value` is non-empty and has only digits and dots
+func IsDigitsAndDotsOnly(value string) bool {
+	return digitsAndDotsRegex.MatchString(value)
 }
 
 ///////////////// TEXT //////////////////
