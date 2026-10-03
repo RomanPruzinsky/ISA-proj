@@ -11,7 +11,7 @@ XLOGIN=xpruzir00
 
 SRC_DIR = src
 
-.PHONY: all c clean run zip zipp test sudo-test units NixDevShellName shell
+.PHONY: all c clean run zip zipp test NixDevShellName shell
 
 ######################################
 ############## defauls ###############
@@ -42,14 +42,9 @@ $(TARGET):
 ######################################
 ################ test ################
 
-test: units
-
-sudo-test:
-	sudo $(MAKE) test
-
-units:
-	go vet ./...
-	go test ./...
+test:
+	go vet ./$(SRC_DIR)/...
+	go test -count=1 ./$(SRC_DIR)/...
 
 ################ test ################
 ######################################
