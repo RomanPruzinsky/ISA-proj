@@ -5,6 +5,7 @@ import (
 	"os"
 	"xpruzir00/isa-proj/src/config"
 	"xpruzir00/isa-proj/src/consts/exit"
+	"xpruzir00/isa-proj/src/server"
 )
 
 func main() {
@@ -26,6 +27,13 @@ func main() {
 		}
 	case config.ALL_GOOD:
 		{
+			srv, err := server.Bind(cfg)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(exit.UNAVAILABLE)
+			}
+			defer srv.Close()
+
 			fmt.Printf("%+v\n", cfg)
 			os.Exit(exit.ALL_GOOD)
 		}
