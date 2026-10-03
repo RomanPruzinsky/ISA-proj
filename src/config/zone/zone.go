@@ -48,6 +48,15 @@ func Load(allPaths []string) (*trie.Node[Zone], error) {
 				return nil, helpers.BuildErrorMessage(path, i+1, err.Error())
 			}
 		}
+
+		apex := state.zone.Apex
+		if state.zone.Soa == nil {
+			return nil, helpers.BuildErrorMessage(path, 0, "zone has no SOA")
+		}
+		if loaded, found := zoned.GetLongest(apex); found && loaded.Apex == apex {
+			return nil, helpers.BuildErrorMessage(path, 0, fmt.Sprintf("zone `%s` is already loaded", apex))
+		}
+		zoned.Insert(apex, *state.zone)
 	}
 
 	return zoned, nil
@@ -82,6 +91,10 @@ func (p *parsingState) parseLine(params []string, startsEmpty bool) error {
 	}
 	return nil
 }
+
+///////////////// MAIN //////////////////
+/////////////////////////////////////////
+///////////////// PART //////////////////
 
 // parseRecord: Parses record line `params` into `p.zone`
 func (p *parsingState) parseRecord(params []string, startsEmpty bool) error {
@@ -130,14 +143,5 @@ func (p *parsingState) resolveRecordOwner(ownerString string, qType qtype.Type) 
 	return owner, nil
 }
 
-///////////////// MAIN //////////////////
-/////////////////////////////////////////
-/////////////// VALIDATION //////////////
-
-// validateZone: Checks `zone` has one SOA at apex, equal TTLs per owner and type, no CNAME clash
-func validateZone(zone *Zone) error {
-	panic("not implemented") //TODO: this
-}
-
-/////////////// VALIDATION //////////////
+///////////////// PART //////////////////
 /////////////////////////////////////////

@@ -2,6 +2,8 @@ package zone
 
 import (
 	"fmt"
+	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -63,19 +65,39 @@ func parseTtlTypeRdata(params []string, defaultTtl *uint32) (uint32, qtype.Type,
 	return ttl, qtype.Type(parsedType), params[1:], nil
 }
 
-// addRecord: Builds RR from `record` and stores it into `zone`, error if it has bad rdata or SOA clash
+// mandatoryTypes: Record types that must parse, others are skipped with warning when they do not
+var mandatoryTypes = []qtype.Type{
+	qtype.SOA,
+	qtype.NS,
+	qtype.A,
+	qtype.AAAA,
+	qtype.CNAME,
+	qtype.MX,
+}
+
+// addRecord: Stores `record` into `zone`, error if it is bad mandatory record or clashes with zone
 func addRecord(zone *Zone, record recordLine) error {
-	text := fmt.Sprintf(
-		"$ORIGIN %s\n%s %d IN %s %s",
-		helpers.AddTrailingDot(zone.Apex),
-		helpers.AddTrailingDot(record.owner),
-		record.ttl,
-		record.qType,
-		strings.Join(record.rData, " "),
-	)
-	rr, err := dns.NewRR(text)
+	rr, err := buildRecord(zone, record)
 	if err != nil {
-		return fmt.Errorf("invalid %s record: %s", record.qType, err)
+		if slices.Contains(mandatoryTypes, record.qType) {
+			return err
+		}
+		fmt.Fprintf(os.Stderr, "warning: skipped %s qtype\n", record.qType)
+	}
+
+	err = checkCname(zone, record)
+	if err != nil {
+		return err
+	}
+
+	err = checkTtl(zone, record)
+	if err != nil {
+		return err
+	}
+
+	if rr == nil {
+		keepOwner(zone, record.owner)
+		return nil
 	}
 
 	if soa, ok := rr.(*dns.SOA); ok {
@@ -83,13 +105,75 @@ func addRecord(zone *Zone, record recordLine) error {
 			return fmt.Errorf("zone has more than one SOA")
 		}
 		if record.owner != zone.Apex {
-			return fmt.Errorf("SOA owner `%s` must match apEX", record.owner)
+			return fmt.Errorf("SOA owner `%s` must match apex", record.owner)
 		}
 		zone.Soa = soa
 	}
 
 	zone.Records[record.owner] = append(zone.Records[record.owner], rr)
 	return nil
+}
+
+// buildRecord: Builds RR from `record` using `zone` apex, error if rdata is malformed
+func buildRecord(zone *Zone, record recordLine) (dns.RR, error) {
+	rdata := strings.Join(record.rData, " ")
+	if strings.ContainsAny(rdata, "()") {
+		return nil, fmt.Errorf("parentheses in %s record are not supported", record.qType)
+	}
+
+	text := fmt.Sprintf(
+		"$ORIGIN %s\n%s %d IN %s %s",
+		helpers.AddTrailingDot(zone.Apex),
+		helpers.AddTrailingDot(record.owner),
+		record.ttl,
+		record.qType,
+		rdata,
+	)
+	rr, err := dns.NewRR(text)
+	if err != nil {
+		return nil, fmt.Errorf("invalid %s record: %s", record.qType, err)
+	}
+
+	if _, ok := rr.(*dns.SOA); ok {
+		_, err := parseTtl(record.rData[6])
+		if err != nil {
+			return nil, fmt.Errorf("SOA minimum: %s", err)
+		}
+	}
+	return rr, nil
+}
+
+// checkCname: Error if `record` would make CNAME share its owner with another record
+func checkCname(zone *Zone, record recordLine) error {
+	existing, alreadyExists := zone.Records[record.owner]
+	if record.qType == qtype.CNAME && alreadyExists {
+		return fmt.Errorf("CNAME owner `%s` has other records", record.owner)
+	}
+
+	for _, other := range existing {
+		if qtype.Type(other.Header().Rrtype) == qtype.CNAME {
+			return fmt.Errorf("CNAME owner `%s` has other records", record.owner)
+		}
+	}
+	return nil
+}
+
+// checkTtl: Error if `record` has other TTL than records of same type at its owner
+func checkTtl(zone *Zone, record recordLine) error {
+	for _, other := range zone.Records[record.owner] {
+		sameType := qtype.Type(other.Header().Rrtype) == record.qType
+		if sameType && other.Header().Ttl != record.ttl {
+			return fmt.Errorf("%s records of `%s` have different TTLs", record.qType, record.owner)
+		}
+	}
+	return nil
+}
+
+// keepOwner: Makes `owner` exist in `zone` without adding any record
+func keepOwner(zone *Zone, owner string) {
+	if _, owned := zone.Records[owner]; !owned {
+		zone.Records[owner] = nil
+	}
 }
 
 // lineStartsEmpty: Returns line with trimmed starting whitespaces and whether it trimmed something
