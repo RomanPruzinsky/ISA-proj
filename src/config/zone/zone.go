@@ -64,7 +64,7 @@ func Load(allPaths []string) (*trie.Node[Zone], error) {
 
 // parseLine: Parses non-empty line `params` into `p.zone`
 func (p *parsingState) parseLine(params []string, startsEmpty bool) error {
-	switch params[0] {
+	switch strings.ToUpper(params[0]) {
 	case "$ORIGIN":
 		if len(params) != 2 {
 			return fmt.Errorf("$ORIGIN needs one value")
