@@ -135,6 +135,9 @@ func buildRecord(zone *Zone, record recordLine) (dns.RR, error) {
 	}
 
 	if _, ok := rr.(*dns.SOA); ok {
+		if len(record.rData) != 7 {
+			return nil, fmt.Errorf("SOA needs 7 fields")
+		}
 		_, err := parseTtl(record.rData[6])
 		if err != nil {
 			return nil, fmt.Errorf("SOA minimum: %s", err)
