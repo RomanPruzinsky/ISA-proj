@@ -1,11 +1,10 @@
 package logger
 
 import (
-	"fmt"
 	"net/netip"
-	"os"
 	"sync"
 	"time"
+	"xpruzir00/isa-proj/src/consts/print"
 	"xpruzir00/isa-proj/src/consts/qtype"
 	"xpruzir00/isa-proj/src/consts/rcode"
 	"xpruzir00/isa-proj/src/consts/verdict"
@@ -46,11 +45,8 @@ func logOutput(
 ) {
 	now := time.Now().Format("2006-01-02T15:04:05-07:00")
 
-	msg := fmt.Sprintf("%s %s %s %s %s %s\n",
-		now, client, qname, qtype, verdict, rcode)
-
 	mutex.Lock()
-	os.Stdout.WriteString(msg)
+	print.Out("%s %s %s %s %s %s", now, client, qname, qtype, verdict, rcode)
 	mutex.Unlock()
 }
 

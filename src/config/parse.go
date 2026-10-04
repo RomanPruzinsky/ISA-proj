@@ -1,16 +1,15 @@
 package config
 
 import (
-	"fmt"
 	"net/netip"
 	"net/url"
-	"os"
 	"slices"
 	"strconv"
 	"time"
 	"xpruzir00/isa-proj/src/config/blocklist"
 	"xpruzir00/isa-proj/src/config/zone"
 	"xpruzir00/isa-proj/src/consts/limits"
+	"xpruzir00/isa-proj/src/consts/print"
 )
 
 type ArgsParsingResult int
@@ -26,7 +25,7 @@ func Parse(args []string) (Config, ArgsParsingResult) {
 	config := DefaultConfig()
 
 	if slices.Contains(args, "-h") || slices.Contains(args, "--help") {
-		fmt.Println("./isa-dnsproxy -u DOH_URL [-p PORT] [-a ADDRESS] [-z ZONEFILE]... [-b BLOCKLIST]... [-w TIMEOUT] [--insecure]")
+		print.Out("./isa-dnsproxy -u DOH_URL [-p PORT] [-a ADDRESS] [-z ZONEFILE]... [-b BLOCKLIST]... [-w TIMEOUT] [--insecure]")
 		return config, HELP_CALLED
 	}
 
@@ -148,14 +147,14 @@ func Parse(args []string) (Config, ArgsParsingResult) {
 
 	zones, err := zone.Load(zonePaths)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		print.Err("%s", err)
 		return config, FILE_ERROR
 	}
 	config.Zones = zones
 
 	blocked, err := blocklist.Load(blocklistPaths, zones)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		print.Err("%s", err)
 		return config, FILE_ERROR
 	}
 	config.Blocklist = blocked

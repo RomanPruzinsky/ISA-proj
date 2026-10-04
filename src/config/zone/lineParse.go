@@ -2,12 +2,12 @@ package zone
 
 import (
 	"fmt"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
 	"unicode"
 	"xpruzir00/isa-proj/src/consts/limits"
+	"xpruzir00/isa-proj/src/consts/print"
 	"xpruzir00/isa-proj/src/consts/qtype"
 	"xpruzir00/isa-proj/src/helpers"
 
@@ -82,7 +82,7 @@ func addRecord(zone *Zone, record recordLine) error {
 		if slices.Contains(mandatoryTypes, record.qType) {
 			return err
 		}
-		fmt.Fprintf(os.Stderr, "warning: skipped %s qtype\n", record.qType)
+		print.Err("warning: skipped %s qtype", record.qType)
 	}
 
 	err = checkCname(zone, record)

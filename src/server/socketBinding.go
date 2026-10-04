@@ -4,6 +4,7 @@ import (
 	"net"
 	"strconv"
 	"xpruzir00/isa-proj/src/config"
+	"xpruzir00/isa-proj/src/consts/print"
 )
 
 // Server: bound UDP and TCP sockets on same address and port
@@ -12,7 +13,7 @@ type Server struct {
 	TCP net.Listener
 }
 
-// Bind: Opens UDP and TCP sockets
+// Bind: Opens UDP and TCP sockets and prints `listening on` line for each
 func Bind(cfg config.Config) (*Server, error) {
 	addr := listenAddress(cfg)
 	ypeTipe := ipeType(cfg)
@@ -27,6 +28,9 @@ func Bind(cfg config.Config) (*Server, error) {
 		udp.Close()
 		return nil, err
 	}
+
+	print.Err("listening on %s", udp.LocalAddr())
+	print.Err("listening on %s", tcp.Addr())
 
 	return &Server{UDP: udp, TCP: tcp}, nil
 }
