@@ -1,10 +1,12 @@
 package main
 
 import (
-	"fmt"
 	"os"
+	"os/signal"
+	"syscall"
 	"xpruzir00/isa-proj/src/config"
 	"xpruzir00/isa-proj/src/consts/exit"
+	"xpruzir00/isa-proj/src/consts/print"
 	"xpruzir00/isa-proj/src/server"
 )
 
@@ -18,7 +20,7 @@ func main() {
 		}
 	case config.ERROR:
 		{
-			fmt.Fprintln(os.Stderr, "Wrong arguments, try ./isa-dnsproxy -h")
+			print.Err("Wrong arguments, try ./isa-dnsproxy -h")
 			os.Exit(exit.USAGE)
 		}
 	case config.FILE_ERROR:
@@ -29,17 +31,20 @@ func main() {
 		{
 			srv, err := server.Bind(cfg)
 			if err != nil {
-				fmt.Fprintln(os.Stderr, err)
+				print.Err("%s", err)
 				os.Exit(exit.UNAVAILABLE)
 			}
-			defer srv.Close()
 
-			fmt.Printf("%+v\n", cfg)
+			stop := make(chan os.Signal, 1)
+			signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+			<-stop
+
+			srv.Close()
 			os.Exit(exit.ALL_GOOD)
 		}
 	default:
 		{
-			fmt.Fprintln(os.Stderr, "Internal error")
+			print.Err("Internal error")
 			os.Exit(exit.INTERNAL)
 		}
 	}
