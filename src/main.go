@@ -37,6 +37,10 @@ func main() {
 
 			stop := make(chan os.Signal, 1)
 			signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+
+			go server.ListenUDP(srv)
+			go server.ListenTCP(srv)
+
 			<-stop
 
 			srv.Close()

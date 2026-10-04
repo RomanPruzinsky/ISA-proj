@@ -1,8 +1,10 @@
 package server
 
 import (
+	"context"
 	"net"
 	"strconv"
+	"sync"
 	"xpruzir00/isa-proj/src/config"
 	"xpruzir00/isa-proj/src/consts/print"
 )
@@ -11,7 +13,14 @@ import (
 type Server struct {
 	UDP net.PacketConn
 	TCP net.Listener
+
+	Ctx    context.Context
+	cancel context.CancelFunc
+	Wg     sync.WaitGroup
 }
+
+/////////////////////////////////////////////
+/////////////////// MAINS ///////////////////
 
 // Bind: Opens UDP and TCP sockets and prints `listening on` line for each
 func Bind(cfg config.Config) (*Server, error) {
@@ -32,14 +41,21 @@ func Bind(cfg config.Config) (*Server, error) {
 	print.Err("listening on %s", udp.LocalAddr())
 	print.Err("listening on %s", tcp.Addr())
 
-	return &Server{UDP: udp, TCP: tcp}, nil
+	ctx, cancel := context.WithCancel(context.Background())
+	return &Server{UDP: udp, TCP: tcp, Ctx: ctx, cancel: cancel}, nil
 }
 
 // Close: Closes created sockets
 func (s *Server) Close() {
+	s.cancel()
 	s.UDP.Close()
 	s.TCP.Close()
+	s.Wg.Wait()
 }
+
+/////////////////// MAINS ///////////////////
+/////////////////////////////////////////////
+////////////////// HELPERS //////////////////
 
 // listenAddress: Builds `host:port`, host is empty for all addresses
 func listenAddress(cfg config.Config) string {
@@ -61,3 +77,6 @@ func ipeType(cfg config.Config) string {
 	}
 	return "" // All
 }
+
+////////////////// HELPERS //////////////////
+/////////////////////////////////////////////
