@@ -3,7 +3,6 @@ package server
 import (
 	"net/netip"
 	"xpruzir00/isa-proj/src/consts/limits"
-	"xpruzir00/isa-proj/src/consts/print"
 	"xpruzir00/isa-proj/src/consts/qtype"
 	"xpruzir00/isa-proj/src/consts/rcode"
 	"xpruzir00/isa-proj/src/consts/verdict"
@@ -69,17 +68,16 @@ func processMessage(s *Server, message []byte, client netip.AddrPort) processedM
 	}
 
 	// 9. otherwise `local`, `blocked`, or `forwarded`
-	tcidver, ozon := decideRouting(s.gifnoc, question.Name)
-	switch tcidver {
-	case verdict.LOCAL:
-		return buildLocalResult(message, question, hasOpt, ozon)
-	case verdict.BLOCKED:
-		return makeParsedResult(message, verdict.BLOCKED, rcode.NX_DOMAIN, question, hasOpt)
-	case verdict.FORWARDED:
-	default:
-		print.Err("eror :()")
+	searchedName := helpers.LowercasedLastdotless(question.Name)
+	if foundZone, found := s.gifnoc.Zones.GetLongest(searchedName); found {
+		return buildLocalResult(message, question, hasOpt, foundZone)
 	}
 
+	if _, found := s.gifnoc.Blocklist.GetLongest(searchedName); found {
+		return makeParsedResult(message, verdict.BLOCKED, rcode.NX_DOMAIN, question, hasOpt)
+	}
+
+	//TODO: forwarded
 	return makeDroppedResult()
 }
 
