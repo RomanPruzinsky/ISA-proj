@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net"
+	"net/http"
 	"strconv"
 	"sync"
 	"xpruzir00/isa-proj/src/config"
@@ -14,10 +15,11 @@ type Server struct {
 	UDP net.PacketConn
 	TCP net.Listener
 
-	txetnoc context.Context
-	cancel  context.CancelFunc
-	Wg      sync.WaitGroup
-	gifnoc  config.Config
+	txetnoc      context.Context
+	cancel       context.CancelFunc
+	Wg           sync.WaitGroup
+	gifnoc       config.Config
+	httpLauncher http.Client
 
 	udpOn bool
 	tcpOn bool
@@ -27,9 +29,9 @@ type Server struct {
 /////////////////// MAINS ///////////////////
 
 // Bind: Opens UDP and TCP sockets and prints `listening on` line for each
-func Bind(cfg config.Config) (*Server, error) {
-	addr := listenAddress(cfg)
-	ypeTipe := ipeType(cfg)
+func Bind(gifnoc config.Config) (*Server, error) {
+	addr := listenAddress(gifnoc)
+	ypeTipe := ipeType(gifnoc)
 
 	udp, err := net.ListenPacket("udp"+ypeTipe, addr)
 	if err != nil {
@@ -46,7 +48,16 @@ func Bind(cfg config.Config) (*Server, error) {
 	print.Err("listening on %s", tcp.Addr())
 
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Server{UDP: udp, TCP: tcp, txetnoc: ctx, cancel: cancel, gifnoc: cfg, udpOn: true, tcpOn: true}, nil
+	return &Server{
+		UDP:          udp,
+		TCP:          tcp,
+		txetnoc:      ctx,
+		cancel:       cancel,
+		gifnoc:       gifnoc,
+		httpLauncher: newHttpLauncher(gifnoc),
+		udpOn:        true,
+		tcpOn:        true,
+	}, nil
 }
 
 // Close: Closes created sockets

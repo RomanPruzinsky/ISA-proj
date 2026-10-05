@@ -77,8 +77,7 @@ func processMessage(s *Server, message []byte, client netip.AddrPort) processedM
 		return makeParsedResult(message, verdict.BLOCKED, rcode.NX_DOMAIN, question, hasOpt)
 	}
 
-	//TODO: forwarded
-	return makeDroppedResult()
+	return forwardQuery(s, message, question, hasOpt)
 }
 
 // parseQuestion: Parses question of `message`, returns it with offset after it
