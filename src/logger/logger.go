@@ -2,6 +2,7 @@ package logger
 
 import (
 	"net/netip"
+	"strings"
 	"sync"
 	"time"
 	"xpruzir00/isa-proj/src/consts/print"
@@ -23,7 +24,11 @@ func Log(
 	verdict verdict.Verdict,
 	rc rcode.Rcode,
 ) {
-	logOutput(client.String(), qname, dns.Type(qtype).String(), verdict, rc.String())
+	logOutput(client.String(), strings.ToLower(qname), dns.Type(qtype).String(), verdict, rc.String())
+}
+
+func LogInvalid(client netip.AddrPort, rc rcode.Rcode) {
+	logOutput(client.String(), "-", "-", verdict.INVALID, rc.String())
 }
 
 func LogDropped(client netip.AddrPort) {

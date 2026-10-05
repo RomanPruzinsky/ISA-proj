@@ -17,6 +17,9 @@ type Server struct {
 	Ctx    context.Context
 	cancel context.CancelFunc
 	Wg     sync.WaitGroup
+
+	udpOn bool
+	tcpOn bool
 }
 
 /////////////////////////////////////////////
@@ -42,14 +45,21 @@ func Bind(cfg config.Config) (*Server, error) {
 	print.Err("listening on %s", tcp.Addr())
 
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Server{UDP: udp, TCP: tcp, Ctx: ctx, cancel: cancel}, nil
+	return &Server{UDP: udp, TCP: tcp, Ctx: ctx, cancel: cancel, udpOn: true, tcpOn: true}, nil
 }
 
 // Close: Closes created sockets
 func (s *Server) Close() {
 	s.cancel()
+
+	s.udpOn = false
+	s.tcpOn = false
+
+	s.Wg.Wait()
+
 	s.UDP.Close()
 	s.TCP.Close()
+
 	s.Wg.Wait()
 }
 

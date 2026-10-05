@@ -9,15 +9,18 @@ import (
 	"time"
 	"xpruzir00/isa-proj/src/consts/limits"
 	"xpruzir00/isa-proj/src/consts/types"
+	"xpruzir00/isa-proj/src/consts/verdict"
+	"xpruzir00/isa-proj/src/logger"
 )
 
 //////////////////////////////////////
 /////////////// PUBLIC ///////////////
 
+// ListenUDP: Listens on UDP and does all procressing + response
 func ListenUDP(s *Server) {
 	content := types.BytesArrayOfLength(limits.UdpMessageLen)
 
-	for {
+	for s.udpOn {
 		n, addr, err := s.UDP.ReadFrom(content)
 		if err == nil || n > 0 {
 			message := types.BytesArrayOfLength(n)
@@ -30,8 +33,9 @@ func ListenUDP(s *Server) {
 	}
 }
 
+// ListenTCP: Listens on TCP and does all procressing + response
 func ListenTCP(s *Server) {
-	for {
+	for s.tcpOn {
 		conn, err := s.TCP.Accept()
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
@@ -47,6 +51,7 @@ func ListenTCP(s *Server) {
 //////////////////////////////////////
 ////////////// PRIVATE ///////////////
 
+// processUDP: Processes message over UDP
 func processUDP(s *Server, message []byte, addr net.Addr) {
 	castedAddr, ok := addr.(*net.UDPAddr)
 	if !ok {
@@ -54,13 +59,15 @@ func processUDP(s *Server, message []byte, addr net.Addr) {
 	}
 	client := normalizeClient(castedAddr.AddrPort())
 
-	response := processMessage(s, message, client)
-	if response == nil {
+	processed := processMessage(s, message, client)
+	logResult(client, processed)
+	if processed.response == nil {
 		return
 	}
-	s.UDP.WriteTo(response, addr)
+	s.UDP.WriteTo(processed.response, addr)
 }
 
+// processTCP: Processes message over TCP
 func processTCP(s *Server, conn net.Conn) {
 	defer conn.Close()
 	castedAddr, ok := conn.RemoteAddr().(*net.TCPAddr)
@@ -82,25 +89,35 @@ func processTCP(s *Server, conn net.Conn) {
 		}
 
 		processed := processMessage(s, message, client)
-		if processed == nil {
+		logResult(client, processed)
+		if processed.response == nil {
 			return
 		}
-		processedLen := len(processed)
+		processedLen := len(processed.response)
 
 		result := types.BytesArrayOfLength(2 + processedLen)
 		binary.BigEndian.PutUint16(result, uint16(processedLen))
-		copy(result[2:], processed)
+		copy(result[2:], processed.response)
 		conn.Write(result)
 	}
 }
 
-// normalizeClient: Returns `addr` with specific final IPvX address + port
-func normalizeClient(addr netip.AddrPort) netip.AddrPort {
-	return netip.AddrPortFrom(addr.Addr().Unmap(), addr.Port())
+// logResult: Logs `processed` of message from `client`
+func logResult(client netip.AddrPort, processed processedMessageResult) {
+	if processed.verdict == verdict.DROPPED {
+		logger.LogDropped(client)
+		return
+	}
+	if !processed.parsed {
+		logger.LogInvalid(client, processed.rcode)
+		return
+	}
+	logger.Log(client, processed.qname, processed.qtype, processed.verdict, processed.rcode)
 }
 
-func processMessage(s *Server, message []byte, client netip.AddrPort) []byte {
-
+// normalizeClient: Returns `ader` with specific final IPvX address + port
+func normalizeClient(addr netip.AddrPort) netip.AddrPort {
+	return netip.AddrPortFrom(addr.Addr().Unmap(), addr.Port())
 }
 
 ////////////// PRIVATE ///////////////
