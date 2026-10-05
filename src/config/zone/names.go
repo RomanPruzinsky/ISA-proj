@@ -11,7 +11,7 @@ func resolveOwner(name string, origin string) string {
 		return origin
 	}
 	if strings.HasSuffix(name, ".") {
-		return strings.ToLower(helpers.RemoveTrailingDot(name))
+		return helpers.LowercasedLastdotless(name)
 	}
 	return strings.ToLower(name) + helpers.DotPlus(origin)
 }

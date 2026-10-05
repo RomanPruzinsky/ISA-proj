@@ -19,6 +19,11 @@ func RemoveTrailingDot(name string) string {
 	return strings.TrimSuffix(name, ".")
 }
 
+// LowercasedLastdotless: Returns lowercased `name` without trailing dot
+func LowercasedLastdotless(name string) string {
+	return strings.ToLower(RemoveTrailingDot(name))
+}
+
 // AddTrailingDot: Returns `name` with trailing dot
 func AddTrailingDot(name string) string {
 	if strings.HasSuffix(name, ".") {

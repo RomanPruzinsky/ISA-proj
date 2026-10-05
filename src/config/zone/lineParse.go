@@ -31,7 +31,7 @@ func parseAbsoluteName(value string) (string, error) {
 	if !strings.HasSuffix(value, ".") {
 		return "", fmt.Errorf("name `%s` is not absolute", value)
 	}
-	return strings.ToLower(helpers.RemoveTrailingDot(value)), nil
+	return helpers.LowercasedLastdotless(value), nil
 }
 
 // parseTtlTypeRdata: Parses TTL TYPE RDATA from `params`

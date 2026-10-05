@@ -36,7 +36,7 @@ func Load(allPaths []string, zones *trie.Node[zone.Zone]) (*trie.Node[struct{}],
 			}
 
 			for _, address := range addresses {
-				name := strings.ToLower(helpers.RemoveTrailingDot(address))
+				name := helpers.LowercasedLastdotless(address)
 				if !isValidName(name) {
 					return nil, helpers.BuildErrorMessage(path, i+1, fmt.Sprintf("invalid name %q", address))
 				}
