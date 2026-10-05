@@ -3,6 +3,7 @@ package server
 import (
 	"net/netip"
 	"xpruzir00/isa-proj/src/consts/limits"
+	"xpruzir00/isa-proj/src/consts/print"
 	"xpruzir00/isa-proj/src/consts/qtype"
 	"xpruzir00/isa-proj/src/consts/rcode"
 	"xpruzir00/isa-proj/src/consts/verdict"
@@ -54,22 +55,31 @@ func processMessage(s *Server, message []byte, client netip.AddrPort) processedM
 	// the additional section or with a non-root owner → `invalid`, `FORMERR`
 	hasOpt, ok := validateSectionsAndGetOpt(message, ancountStart)
 	if !ok {
-		return makeInvalidResult(message, rcode.FORM_ERR, question, true, false)
+		return makeInvalidResult(message, rcode.FORM_ERR, question, false)
 	}
 
 	// 7. `QCLASS` ≠ `IN` (including `ANY`) → `invalid`, `NOTIMP`
 	if question.Qclass != limits.CLASS_IN {
-		return makeInvalidResult(message, rcode.NOT_IMP, question, true, hasOpt)
+		return makeInvalidResult(message, rcode.NOT_IMP, question, hasOpt)
 	}
 
 	// 8. `QTYPE` = `AXFR` or `IXFR` → `invalid`, `REFUSED`
 	if question.Qtype == uint16(qtype.AXFR) || question.Qtype == uint16(qtype.IXFR) {
-		return makeInvalidResult(message, rcode.REFUSED, question, true, hasOpt)
+		return makeInvalidResult(message, rcode.REFUSED, question, hasOpt)
 	}
 
 	// 9. otherwise `local`, `blocked`, or `forwarded`
-	decideRouting(s.gifnoc, question.Name)
-	// TODO: routing (local / blocked / forwarded)
+	tcidver, ozon := decideRouting(s.gifnoc, question.Name)
+	switch tcidver {
+	case verdict.LOCAL:
+		return buildLocalResult(message, question, hasOpt, ozon)
+	case verdict.BLOCKED:
+		return makeParsedResult(message, verdict.BLOCKED, rcode.NX_DOMAIN, question, hasOpt)
+	case verdict.FORWARDED:
+	default:
+		print.Err("eror :()")
+	}
+
 	return makeDroppedResult()
 }
 
@@ -129,70 +139,4 @@ func validateSectionsAndGetOpt(message []byte, position int) (hasOpt bool, ok bo
 		}
 	}
 	return hasOpt, true
-}
-
-// makeDroppedResult: Returns dropped result with no response
-func makeDroppedResult() processedMessageResult {
-	return processedMessageResult{verdict: verdict.DROPPED}
-}
-
-// makeUnparsedResult: Returns invalid result with `rc` for `message` rejected
-func makeUnparsedResult(message []byte, rc rcode.Rcode) processedMessageResult {
-	return makeInvalidResult(message, rc, dns.Question{}, false, false)
-}
-
-// makeInvalidResult: Returns invalid result, `question` is used only if `parsed`
-func makeInvalidResult(
-	message []byte,
-	rc rcode.Rcode,
-	question dns.Question,
-	parsed bool,
-	hasOpt bool,
-) processedMessageResult {
-	result := processedMessageResult{
-		response: buildResponse(message, rc, question, parsed, hasOpt),
-		parsed:   parsed,
-		verdict:  verdict.INVALID,
-		rcode:    rc,
-	}
-	if parsed {
-		result.qname = question.Name
-		result.qtype = qtype.Type(question.Qtype)
-	}
-	return result
-}
-
-// buildResponse: Builds response to `message` with `rc`, `question` if `parsed`, bare OPT if `hasOpt`
-func buildResponse(
-	message []byte,
-	rc rcode.Rcode,
-	question dns.Question,
-	parsed bool,
-	hasOpt bool,
-) []byte {
-	m2 := message[2]
-	m3 := message[3]
-
-	var reply dns.Msg
-	reply.Id = helpers.Uint16At(message, 0)
-	reply.RecursionDesired = helpers.IsBitSet(m2, 0)
-	reply.Opcode = helpers.GetOpcode(m2)
-	reply.CheckingDisabled = helpers.IsBitSet(m3, 4)
-	reply.Response = true
-	reply.RecursionAvailable = true
-	reply.Rcode = int(rc)
-
-	if parsed {
-		reply.Question = []dns.Question{question}
-	}
-	if hasOpt {
-		reply.SetEdns0(limits.EdnsMaxPayload, false)
-	}
-
-	reply.Compress = false
-	response, err := reply.Pack()
-	if err != nil {
-		return nil
-	}
-	return response
 }
