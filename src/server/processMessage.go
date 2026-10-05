@@ -68,6 +68,7 @@ func processMessage(s *Server, message []byte, client netip.AddrPort) processedM
 	}
 
 	// 9. otherwise `local`, `blocked`, or `forwarded`
+	decideRouting(s.gifnoc, question.Name)
 	// TODO: routing (local / blocked / forwarded)
 	return makeDroppedResult()
 }
