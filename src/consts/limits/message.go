@@ -36,6 +36,9 @@ const (
 	// OWNER_AFTERPARAMS_SIZE: TYPE 2 + CLASS 2 + TTL 4 + RDLENGTH 2
 	OWNER_AFTERPARAMS_SIZE = 10
 
+	// MAX_CNAME_HOPS: Local CNAME chain is followed at most this many times
+	MAX_CNAME_HOPS = 8
+
 	// HEADER_CONTENTTYPE: Header name CONTENT_TYPE
 	HEADER_CONTENTTYPE = "Content-Type"
 

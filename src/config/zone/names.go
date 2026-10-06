@@ -21,7 +21,7 @@ func isInZone(name string, apex string) bool {
 	return strings.HasSuffix(name, helpers.DotPlus(apex)) || name == apex
 }
 
-// Exists: Whether `name` or its children owns record
+// Exists: Whether `name` or its children exists in `z`
 func (z *Zone) Exists(name string) bool {
 	for owner := range z.Records {
 		if isInZone(owner, name) {

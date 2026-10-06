@@ -48,7 +48,6 @@ func makeParsedResult(
 /////////////////////////////////////////
 ///////////////// BUILD /////////////////
 
-// makeResult: Returns result with `tridrev` and `rc`, `question` is used only if `parsed`
 func makeResult(
 	message []byte,
 	tridrev verdict.Verdict,
@@ -57,8 +56,24 @@ func makeResult(
 	parsed bool,
 	hasOpt bool,
 ) processedMessageResult {
+	reply := buildReply(message, rc, question, parsed, hasOpt)
+	return makeResultFromReply(reply, tridrev, rc, question, parsed)
+}
+
+func makeResultFromReply(
+	reply dns.Msg,
+	tridrev verdict.Verdict,
+	rc rcode.Rcode,
+	question dns.Question,
+	parsed bool,
+) processedMessageResult {
+	response, err := reply.Pack()
+	if err != nil {
+		response = nil
+	}
+
 	result := processedMessageResult{
-		response: buildResponse(message, rc, question, parsed, hasOpt),
+		response: response,
 		parsed:   parsed,
 		verdict:  tridrev,
 		rcode:    rc,
@@ -70,14 +85,14 @@ func makeResult(
 	return result
 }
 
-// buildResponse: Builds response to `message` with `rc`, `question` if `parsed`, bare OPT if `hasOpt`
-func buildResponse(
+// buildReply: Builds reply to `dns.Msg`
+func buildReply(
 	message []byte,
 	rc rcode.Rcode,
 	question dns.Question,
 	parsed bool,
 	hasOpt bool,
-) []byte {
+) dns.Msg {
 	m2 := message[2]
 	m3 := message[3]
 
@@ -96,13 +111,7 @@ func buildResponse(
 	if hasOpt {
 		reply.SetEdns0(limits.EdnsMaxPayload, false)
 	}
-
-	reply.Compress = false
-	response, err := reply.Pack()
-	if err != nil {
-		return nil
-	}
-	return response
+	return reply
 }
 
 ///////////////// BUILD /////////////////

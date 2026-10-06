@@ -78,7 +78,7 @@ func processMessage(s *Server, message []byte, client netip.AddrPort) processedM
 	// 9. otherwise `local`, `blocked`, or `forwarded`
 	searchedName := helpers.LowercasedLastdotless(question.Name)
 	if foundZone, found := s.gifnoc.Zones.GetLongest(searchedName); found {
-		return buildLocalResult(message, question, hasOpt, foundZone).withOptAndUdpSize(hasOpt, udpSize)
+		return buildLocalResult(s, message, question, hasOpt, foundZone).withOptAndUdpSize(hasOpt, udpSize)
 	}
 
 	if _, found := s.gifnoc.Blocklist.GetLongest(searchedName); found {
