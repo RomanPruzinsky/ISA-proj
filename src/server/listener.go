@@ -8,8 +8,8 @@ import (
 	"net/netip"
 	"time"
 	"xpruzir00/isa-proj/src/consts/limits"
-	"xpruzir00/isa-proj/src/consts/types"
 	"xpruzir00/isa-proj/src/consts/verdict"
+	"xpruzir00/isa-proj/src/helpers"
 	"xpruzir00/isa-proj/src/logger"
 )
 
@@ -18,12 +18,12 @@ import (
 
 // ListenUDP: Listens on UDP and does all procressing + response
 func ListenUDP(s *Server) {
-	content := types.BytesArrayOfLength(limits.UdpMessageLen)
+	content := helpers.BytesArrayOfLength(limits.MaxMessageOctets)
 
 	for s.udpOn {
 		n, addr, err := s.UDP.ReadFrom(content)
 		if err == nil || n > 0 {
-			message := types.BytesArrayOfLength(n)
+			message := helpers.BytesArrayOfLength(n)
 			copy(message, content[:n])
 			s.Wg.Go(func() { processUDP(s, message, addr) })
 		}
@@ -64,7 +64,15 @@ func processUDP(s *Server, message []byte, addr net.Addr) {
 	if processed.response == nil {
 		return
 	}
-	s.UDP.WriteTo(processed.response, addr)
+
+	response := processed.response
+	if len(response) > udpLimitted(processed.udpSize) {
+		response = headerOnlyResponse(response, processed.hasOpt)
+		if response == nil {
+			return
+		}
+	}
+	s.UDP.WriteTo(response, addr)
 }
 
 // processTCP: Processes message over TCP
@@ -83,7 +91,7 @@ func processTCP(s *Server, conn net.Conn) {
 			return
 		}
 
-		message := types.BytesArrayOfLength(int(length))
+		message := helpers.BytesArrayOfLength(int(length))
 		if _, err := io.ReadFull(conn, message); err != nil {
 			return
 		}
@@ -95,7 +103,7 @@ func processTCP(s *Server, conn net.Conn) {
 		}
 		processedLen := len(processed.response)
 
-		result := types.BytesArrayOfLength(2 + processedLen)
+		result := helpers.BytesArrayOfLength(2 + processedLen)
 		binary.BigEndian.PutUint16(result, uint16(processedLen))
 		copy(result[2:], processed.response)
 		conn.Write(result)

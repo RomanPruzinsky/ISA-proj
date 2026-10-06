@@ -1,6 +1,6 @@
 package limits
 
-// BlockListEntryMaxLen: blocklist name longer than this, excluding trailing dot, is an error
+// BlockListEntryMaxLen: blocklist name longer than this, excluding trailing dot, is error
 const BlockListEntryMaxLen = 253
 
 // TtlBase: numeric base of TTL in zone file

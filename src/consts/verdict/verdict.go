@@ -4,13 +4,13 @@ package verdict
 type Verdict string
 
 const (
-	// LOCAL: the name belongs to a loaded zone; answered from the zone
+	// LOCAL: name belongs to loaded zone; answered from zone
 	LOCAL Verdict = "local"
 
-	// BLOCKED: the name matches a blocklist entry
+	// BLOCKED: name matches blocklist entry
 	BLOCKED Verdict = "blocked"
 
-	// FORWARDED: the query was (or would have been) sent to the upstream
+	// FORWARDED: query was (or would have been) sent to upstream
 	FORWARDED Verdict = "forwarded"
 
 	// INVALID: rejected in steps 3–8 of Message processing

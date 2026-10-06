@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 	"xpruzir00/isa-proj/src/config"
-	"xpruzir00/isa-proj/src/consts/types"
+	"xpruzir00/isa-proj/src/helpers"
 )
 
 // bind: Binds server on port 0 with `-a address` and closes it after test
@@ -73,7 +73,7 @@ func TestAcceptsUdpAndTcp(t *testing.T) {
 	defer client.Close()
 	client.Write([]byte("aa"))
 
-	buf := types.BytesArrayOfLength(16)
+	buf := helpers.BytesArrayOfLength(16)
 	srv.UDP.SetReadDeadline(time.Now().Add(time.Second))
 	n, _, err := srv.UDP.ReadFrom(buf)
 	if err != nil || string(buf[:n]) != "aa" {

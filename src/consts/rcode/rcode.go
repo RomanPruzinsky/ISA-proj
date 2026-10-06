@@ -16,7 +16,7 @@ const (
 	// FORM_ERR: rejected in steps 3–8 of Message processing
 	FORM_ERR Rcode = dns.RcodeFormatError
 
-	// SERV_FAIL: query would have been sent to the upstream
+	// SERV_FAIL: query would have been sent to upstream
 	SERV_FAIL Rcode = dns.RcodeServerFailure
 
 	// NX_DOMAIN: blocked / non existent

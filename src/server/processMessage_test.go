@@ -10,6 +10,7 @@ import (
 	"xpruzir00/isa-proj/src/consts/qtype"
 	"xpruzir00/isa-proj/src/consts/rcode"
 	"xpruzir00/isa-proj/src/consts/verdict"
+	"xpruzir00/isa-proj/src/helpers"
 )
 
 var testClient = netip.MustParseAddrPort("127.0.0.1:1234")
@@ -156,7 +157,7 @@ func TestStep1ShortMessage(t *testing.T) {
 	checkDropped(t, []stepCase{
 		{"empty", nil, false, 0},
 		{"3 octets", []byte{1, 2, 3}, false, 0},
-		{"11 octets", make([]byte, 11), false, 0},
+		{"11 octets", helpers.BytesArrayOfLength(11), false, 0},
 	})
 }
 
@@ -191,11 +192,11 @@ func TestStep4QdCount(t *testing.T) {
 
 // TestStep5Question: Message passing step 4 with unparsable question gets FORMERR
 func TestStep5Question(t *testing.T) {
-	label63 := append([]byte{63}, make([]byte, 63)...)
+	label63 := append([]byte{63}, helpers.BytesArrayOfLength(63)...)
 	longName := join(label63, label63, label63, label63, []byte{0})
 	checkInvalid(t, rcode.FORM_ERR, []stepCase{
-		{"label 64", join(header(0, 0, 1, 0, 0, 0), []byte{64}, make([]byte, 64), []byte{0, 0, 1, 0, 1}), false, 0},
-		{"label 191", join(header(0, 0, 1, 0, 0, 0), []byte{191}, make([]byte, 191), []byte{0, 0, 1, 0, 1}), false, 0},
+		{"label 64", join(header(0, 0, 1, 0, 0, 0), []byte{64}, helpers.BytesArrayOfLength(64), []byte{0, 0, 1, 0, 1}), false, 0},
+		{"label 191", join(header(0, 0, 1, 0, 0, 0), []byte{191}, helpers.BytesArrayOfLength(191), []byte{0, 0, 1, 0, 1}), false, 0},
 		{"name over 255", join(header(0, 0, 1, 0, 0, 0), question(longName, 1, 1)), false, 0},
 		{"pointer in question", join(header(0, 0, 1, 0, 0, 0), []byte{0xc0, 12, 0, 1, 0, 1}), false, 0},
 		{"name runs past message", join(header(0, 0, 1, 0, 0, 0), exampleName[:5]), false, 0},
@@ -247,7 +248,7 @@ func TestStep9Routing(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			result := processMessage(nil, test.message, testClient)
+			result := processMessage(newTestServer(t, "http://127.0.0.1:1"), test.message, testClient)
 			if result.verdict == verdict.INVALID {
 				t.Errorf("got %s %s", result.verdict, result.rcode)
 			}

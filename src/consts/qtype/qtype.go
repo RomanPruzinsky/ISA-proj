@@ -18,13 +18,13 @@ const (
 	// AAAA: mandatory zone record type
 	AAAA Type = Type(dns.TypeAAAA)
 
-	// CNAME: mandatory zone record type, also decides the CNAME chain rule
+	// CNAME: mandatory zone record type, also decides CNAME chain rule
 	CNAME Type = Type(dns.TypeCNAME)
 
 	// MX: mandatory zone record type
 	MX Type = Type(dns.TypeMX)
 
-	// ANY: `ANY` MUST return every record set of the name
+	// ANY: `ANY` MUST return every record set of name
 	ANY Type = Type(dns.TypeANY)
 
 	// AXFR: `QTYPE` = `AXFR` or `IXFR` → `invalid`, `REFUSED`

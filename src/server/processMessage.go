@@ -11,7 +11,6 @@ import (
 	"github.com/miekg/dns"
 )
 
-// processedMessageResult: `response` is nil when nothing is sent, `qname` + `qtype` need `parsed`
 type processedMessageResult struct {
 	response []byte
 	parsed   bool
@@ -19,6 +18,15 @@ type processedMessageResult struct {
 	rcode    rcode.Rcode
 	qname    string
 	qtype    qtype.Type
+	hasOpt   bool
+	udpSize  uint16
+}
+
+// withOptAndUdpSize: Sets `hasOpt` and `udpSize` to `r` and returns it
+func (r processedMessageResult) withOptAndUdpSize(hasOpt bool, udpSize uint16) processedMessageResult {
+	r.hasOpt = hasOpt
+	r.udpSize = udpSize
+	return r
 }
 
 // processMessage: Runs message processing checks on `message` received from `client`
@@ -30,7 +38,7 @@ func processMessage(s *Server, message []byte, client netip.AddrPort) processedM
 
 	// 2. `QR` = 1 → `dropped`
 	m2 := message[2]
-	if helpers.IsBitSet(m2, 7) {
+	if helpers.GetQrcode(m2) {
 		return makeDroppedResult()
 	}
 
@@ -44,40 +52,41 @@ func processMessage(s *Server, message []byte, client netip.AddrPort) processedM
 		return makeUnparsedResult(message, rcode.FORM_ERR)
 	}
 
-	// 5. the question does not parse → `invalid`, `FORMERR`
+	// 5. question does not parse → `invalid`, `FORMERR`
 	question, ancountStart, ok := parseQuestion(message)
 	if !ok {
 		return makeUnparsedResult(message, rcode.FORM_ERR)
 	}
 
-	// 6. the remaining sections cannot be skipped, more than one `OPT` record, or an `OPT` outside
-	// the additional section or with a non-root owner → `invalid`, `FORMERR`
-	hasOpt, ok := validateSectionsAndGetOpt(message, ancountStart)
+	// 6. remaining sections cannot be skipped, more than one `OPT` record, or `OPT` outside
+	// additional section or with non-root owner → `invalid`, `FORMERR`
+	hasOpt, udpSize, ok := validateSectionsAndGetUdpsizeAndOpt(message, ancountStart)
 	if !ok {
 		return makeInvalidResult(message, rcode.FORM_ERR, question, false)
 	}
 
 	// 7. `QCLASS` ≠ `IN` (including `ANY`) → `invalid`, `NOTIMP`
 	if question.Qclass != limits.CLASS_IN {
-		return makeInvalidResult(message, rcode.NOT_IMP, question, hasOpt)
+		return makeInvalidResult(message, rcode.NOT_IMP, question, hasOpt).withOptAndUdpSize(hasOpt, udpSize)
 	}
 
 	// 8. `QTYPE` = `AXFR` or `IXFR` → `invalid`, `REFUSED`
 	if question.Qtype == uint16(qtype.AXFR) || question.Qtype == uint16(qtype.IXFR) {
-		return makeInvalidResult(message, rcode.REFUSED, question, hasOpt)
+		return makeInvalidResult(message, rcode.REFUSED, question, hasOpt).withOptAndUdpSize(hasOpt, udpSize)
 	}
 
 	// 9. otherwise `local`, `blocked`, or `forwarded`
 	searchedName := helpers.LowercasedLastdotless(question.Name)
 	if foundZone, found := s.gifnoc.Zones.GetLongest(searchedName); found {
-		return buildLocalResult(message, question, hasOpt, foundZone)
+		return buildLocalResult(message, question, hasOpt, foundZone).withOptAndUdpSize(hasOpt, udpSize)
 	}
 
 	if _, found := s.gifnoc.Blocklist.GetLongest(searchedName); found {
-		return makeParsedResult(message, verdict.BLOCKED, rcode.NX_DOMAIN, question, hasOpt)
+		return makeParsedResult(message, verdict.BLOCKED, rcode.NX_DOMAIN, question, hasOpt).
+			withOptAndUdpSize(hasOpt, udpSize)
 	}
 
-	return forwardQuery(s, message, question, hasOpt)
+	return forwardQuery(s, message, question, hasOpt).withOptAndUdpSize(hasOpt, udpSize)
 }
 
 // parseQuestion: Parses question of `message`, returns it with offset after it
@@ -106,8 +115,9 @@ func parseQuestion(message []byte) (dns.Question, int, bool) {
 	return question, nameEnd + 4, true
 }
 
-// validateSectionsAndGetOpt: Validates records after `position` in `message`, returns whether has `OPT`
-func validateSectionsAndGetOpt(message []byte, position int) (hasOpt bool, ok bool) {
+// validateSectionsAndGetUdpsizeAndOpt: Validates records after `position` in `message`, returns whether has
+// `OPT` and its payload size
+func validateSectionsAndGetUdpsizeAndOpt(message []byte, position int) (hasOpt bool, udpSize uint16, ok bool) {
 	sections := [3]uint16{
 		helpers.Uint16At(message, 6),  // ANSWER
 		helpers.Uint16At(message, 8),  // AUTHORITY
@@ -118,22 +128,23 @@ func validateSectionsAndGetOpt(message []byte, position int) (hasOpt bool, ok bo
 		for range count {
 			owner, typeStart, err := dns.UnpackDomainName(message, position)
 			if err != nil || typeStart+limits.OWNER_AFTERPARAMS_SIZE > len(message) {
-				return false, false
+				return false, 0, false
 			}
 			recordType := helpers.Uint16At(message, typeStart)
 			if recordType == dns.TypeOPT {
 				if hasOpt || i != limits.ADDITIONAL_SECTION_INDEX || owner != "." {
-					return false, false
+					return false, 0, false
 				}
 				hasOpt = true
+				udpSize = helpers.Uint16At(message, typeStart+limits.CLASS_OFFSET)
 			}
 
 			dataLength := int(helpers.Uint16At(message, typeStart+limits.RDLENGTH_OFFSET))
 			position = typeStart + limits.OWNER_AFTERPARAMS_SIZE + dataLength
 			if position > len(message) {
-				return false, false
+				return false, 0, false
 			}
 		}
 	}
-	return hasOpt, true
+	return hasOpt, udpSize, true
 }
