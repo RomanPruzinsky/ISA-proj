@@ -21,7 +21,7 @@ type processedMessageResult struct {
 // processMessage: Runs message processing checks on `message` received from `client`
 func processMessage(s *Server, message []byte, client netip.AddrPort) processedMessageResult {
 	// 1. shorter than 12 octets → `dropped`
-	if len(message) < limits.MinMessageOctets {
+	if len(message) < limits.MIN_MESSAGE_OCTETS {
 		return makeDroppedResult()
 	}
 	q := newParsedMessage(message)
@@ -85,16 +85,16 @@ func processMessage(s *Server, message []byte, client netip.AddrPort) processedM
 func parseQuestion(message []byte) (dns.Question, int, bool) {
 	messageLength := len(message)
 
-	position := limits.HeaderOctets
+	position := limits.HEADER_OCTETS
 	for position < messageLength && message[position] != 0 {
-		if int(message[position]) > limits.MaxLabelOctets {
+		if int(message[position]) > limits.MAX_LABEL_OCTETS {
 			return dns.Question{}, 0, false
 		}
 		position += 1 + int(message[position])
 	}
 
 	nameEnd := position + 1
-	name, _, err := dns.UnpackDomainName(message[:nameEnd], limits.HeaderOctets)
+	name, _, err := dns.UnpackDomainName(message[:nameEnd], limits.HEADER_OCTETS)
 	if err != nil || nameEnd+4 > messageLength {
 		return dns.Question{}, 0, false
 	}

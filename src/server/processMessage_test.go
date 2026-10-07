@@ -25,8 +25,8 @@ var rootOptSmallPayload = []byte{0, 0, 41, 0x02, 0x00, 0, 0, 0, 0, 0, 0}
 
 var exampleRecord = join(exampleName, []byte{0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 1, 2, 3, 4})
 
-// questionEnd: Offset after question built from `exampleName`
-const questionEnd = 12 + 13 + 4
+// QUESTION_END: Offset after question built from `exampleName`
+const QUESTION_END = 12 + 13 + 4
 
 // stepCase: Message stopped at tested step, `parsed` and `arCount` describe its response
 type stepCase struct {
@@ -120,11 +120,11 @@ func checkResponse(t *testing.T, test stepCase, result processedMessageResult, w
 	}
 	optStart := 12
 	if test.parsed {
-		optStart = questionEnd
-		if string(response[12:questionEnd]) != string(message[12:questionEnd]) {
-			t.Errorf("question % x", response[12:questionEnd])
+		optStart = QUESTION_END
+		if string(response[12:QUESTION_END]) != string(message[12:QUESTION_END]) {
+			t.Errorf("question % x", response[12:QUESTION_END])
 		}
-		wantType := qtype.Type(binary.BigEndian.Uint16(message[questionEnd-4:]))
+		wantType := qtype.Type(binary.BigEndian.Uint16(message[QUESTION_END-4:]))
 		gotType := qtype.Type(result.query.question.Qtype)
 		if result.query.question.Name != "example.com." || gotType != wantType {
 			t.Errorf("qname %q, qtype %v", result.query.question.Name, gotType)
@@ -141,7 +141,7 @@ func checkResponse(t *testing.T, test stepCase, result processedMessageResult, w
 		return
 	}
 	payload := binary.BigEndian.Uint16(opt[3:5])
-	if len(opt) != 11 || opt[0] != 0 || opt[2] != 41 || opt[6] != 0 || payload < limits.EdnsMaxPayload {
+	if len(opt) != 11 || opt[0] != 0 || opt[2] != 41 || opt[6] != 0 || payload < limits.EDNS_MAX_PAYLOAD {
 		t.Errorf("bad OPT % x", opt)
 	}
 	if rdLength := binary.BigEndian.Uint16(opt[9:11]); rdLength != 0 {

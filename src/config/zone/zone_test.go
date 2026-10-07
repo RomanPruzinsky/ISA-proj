@@ -10,9 +10,9 @@ import (
 	"xpruzir00/isa-proj/src/consts/qtype"
 )
 
-const soa = "@ IN SOA ns1.home.lan. admin.home.lan. 1 7200 3600 1209600 3600\n"
+const SOA = "@ IN SOA ns1.home.lan. admin.home.lan. 1 7200 3600 1209600 3600\n"
 
-const header = "$ORIGIN home.lan.\n$TTL 3600\n" + soa
+const HEADER = "$ORIGIN home.lan.\n$TTL 3600\n" + SOA
 
 // writeTemp: Creates temporary file with `content` and returns its path
 func writeTemp(t *testing.T, content string) string {
@@ -26,7 +26,7 @@ func writeTemp(t *testing.T, content string) string {
 
 // TestLoadValid: Checks assignment example zone is parsed into records
 func TestLoadValid(t *testing.T) {
-	content := header + strings.Join([]string{
+	content := HEADER + strings.Join([]string{
 		"@       IN NS    ns1",
 		"@       IN MX    10 mail",
 		"ns1     IN A     192.168.1.1",
@@ -77,7 +77,7 @@ func TestLoadValid(t *testing.T) {
 
 // TestLoadOwnerForms: Checks `@`, relative, absolute, repeated and case-insensitive owners
 func TestLoadOwnerForms(t *testing.T) {
-	content := header + strings.Join([]string{
+	content := HEADER + strings.Join([]string{
 		"abs.home.lan. IN A 1.1.1.1",
 		"REL IN A 1.1.1.2",
 		"       IN A 1.1.1.3",
@@ -144,7 +144,7 @@ func TestLoadComments(t *testing.T) {
 
 // TestLoadSkipsUnsupportedType: Checks registered unsupported type is skipped but owner exists
 func TestLoadSkipsUnsupportedType(t *testing.T) {
-	content := header + "geo IN LOC garbage\n"
+	content := HEADER + "geo IN LOC garbage\n"
 
 	zones, err := Load([]string{writeTemp(t, content)})
 	if err != nil {
@@ -164,7 +164,7 @@ func TestLoadSkipsUnsupportedType(t *testing.T) {
 // TestLoadNestedZones: Checks longest apex wins among nested zones
 func TestLoadNestedZones(t *testing.T) {
 	outer := writeTemp(t, "$ORIGIN lan.\n$TTL 60\n@ IN SOA ns.lan. a.lan. 1 1 1 1 1\n")
-	inner := writeTemp(t, "$ORIGIN home.lan.\n$TTL 60\n"+soa)
+	inner := writeTemp(t, "$ORIGIN home.lan.\n$TTL 60\n"+SOA)
 
 	zones, err := Load([]string{outer, inner})
 	if err != nil {
@@ -185,34 +185,34 @@ func TestLoadErrors(t *testing.T) {
 		content string
 	}{
 		{"no SOA", "$ORIGIN home.lan.\n$TTL 60\nwww IN A 1.1.1.1\n"},
-		{"two SOA", header + soa},
+		{"two SOA", HEADER + SOA},
 		{"SOA owner not origin", "$ORIGIN home.lan.\n$TTL 60\nwww IN SOA ns. a. 1 1 1 1 1\n"},
 		{"no origin and first not SOA", "$TTL 60\nwww.home.lan. IN A 1.1.1.1\n"},
 		{"no origin and SOA relative", "home 60 IN SOA ns. a. 1 1 1 1 1\n"},
-		{"relative origin", "$ORIGIN home.lan\n$TTL 60\n" + soa},
-		{"origin twice", header + "$ORIGIN home.lan.\n"},
+		{"relative origin", "$ORIGIN home.lan\n$TTL 60\n" + SOA},
+		{"origin twice", HEADER + "$ORIGIN home.lan.\n"},
 		{"origin no value", "$ORIGIN\n"},
 		{"ttl directive no value", "$TTL\n"},
 		{"ttl directive bad", "$TTL 1h\n"},
-		{"owner outside zone", header + "www.other.lan. IN A 1.1.1.1\n"},
-		{"owner outside zone suffix only", header + "www.xhome.lan. IN A 1.1.1.1\n"},
+		{"owner outside zone", HEADER + "www.other.lan. IN A 1.1.1.1\n"},
+		{"owner outside zone suffix only", HEADER + "www.xhome.lan. IN A 1.1.1.1\n"},
 		{"no ttl and no $TTL", "$ORIGIN home.lan.\n@ IN SOA ns. a. 1 1 1 1 1\n"},
-		{"ttl too big", header + "www 2147483648 IN A 1.1.1.1\n"},
-		{"ttl with unit", header + "www 1h IN A 1.1.1.1\n"},
-		{"unregistered type", header + "www IN FOO bar\n"},
-		{"no type", header + "www IN\n"},
-		{"bad A", header + "www IN A 999.1.1.1\n"},
-		{"bad AAAA", header + "www IN AAAA 1.1.1.1\n"},
-		{"A no rdata", header + "www IN A\n"},
-		{"MX preference too big", header + "@ IN MX 65536 mail\n"},
-		{"MX no preference", header + "@ IN MX mail\n"},
+		{"ttl too big", HEADER + "www 2147483648 IN A 1.1.1.1\n"},
+		{"ttl with unit", HEADER + "www 1h IN A 1.1.1.1\n"},
+		{"unregistered type", HEADER + "www IN FOO bar\n"},
+		{"no type", HEADER + "www IN\n"},
+		{"bad A", HEADER + "www IN A 999.1.1.1\n"},
+		{"bad AAAA", HEADER + "www IN AAAA 1.1.1.1\n"},
+		{"A no rdata", HEADER + "www IN A\n"},
+		{"MX preference too big", HEADER + "@ IN MX 65536 mail\n"},
+		{"MX no preference", HEADER + "@ IN MX mail\n"},
 		{"SOA missing fields", "$ORIGIN home.lan.\n$TTL 60\n@ IN SOA ns. a. 1 1 1\n"},
 		{"SOA minimum too big", "$ORIGIN home.lan.\n$TTL 60\n@ IN SOA ns. a. 1 1 1 1 2147483648\n"},
 		{"SOA parentheses", "$ORIGIN home.lan.\n$TTL 60\n@ IN SOA ns. a. ( 1 1 1 1 1 )\n"},
-		{"different TTLs", header + "www 60 IN A 1.1.1.1\nwww 61 IN A 1.1.1.2\n"},
-		{"CNAME after other", header + "www IN A 1.1.1.1\nwww IN CNAME other\n"},
-		{"other after CNAME", header + "www IN CNAME other\nwww IN A 1.1.1.1\n"},
-		{"two CNAME", header + "www IN CNAME a\nwww IN CNAME b\n"},
+		{"different TTLs", HEADER + "www 60 IN A 1.1.1.1\nwww 61 IN A 1.1.1.2\n"},
+		{"CNAME after other", HEADER + "www IN A 1.1.1.1\nwww IN CNAME other\n"},
+		{"other after CNAME", HEADER + "www IN CNAME other\nwww IN A 1.1.1.1\n"},
+		{"two CNAME", HEADER + "www IN CNAME a\nwww IN CNAME b\n"},
 		{"first record no owner", "   $TTL 60\n"},
 		{"first record no owner SOA", " 60 IN SOA ns. a. 1 1 1 1 1\n"},
 	}
@@ -233,7 +233,7 @@ func TestLoadErrors(t *testing.T) {
 
 // TestLoadDifferentTtlsForDifferentTypes: Checks TTL clash only counts for same type
 func TestLoadDifferentTtlsForDifferentTypes(t *testing.T) {
-	content := header + "www 60 IN A 1.1.1.1\nwww 120 IN AAAA ::1\n"
+	content := HEADER + "www 60 IN A 1.1.1.1\nwww 120 IN AAAA ::1\n"
 
 	_, err := Load([]string{writeTemp(t, content)})
 	if err != nil {
@@ -243,8 +243,8 @@ func TestLoadDifferentTtlsForDifferentTypes(t *testing.T) {
 
 // TestLoadSameApexTwice: Checks two zones with same apex are rejected
 func TestLoadSameApexTwice(t *testing.T) {
-	first := writeTemp(t, header)
-	second := writeTemp(t, header)
+	first := writeTemp(t, HEADER)
+	second := writeTemp(t, HEADER)
 
 	_, err := Load([]string{first, second})
 	if err == nil {

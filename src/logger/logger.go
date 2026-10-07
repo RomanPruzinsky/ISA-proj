@@ -18,7 +18,6 @@ import (
 
 func Log(
 	client netip.AddrPort,
-	// TODO: List<String>
 	qname string,
 	qtype qtype.Type,
 	verdict verdict.Verdict,

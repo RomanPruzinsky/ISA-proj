@@ -71,7 +71,7 @@ var nameRegex = regexp.MustCompile(`^[A-Za-z0-9_-]{1,63}(\.[A-Za-z0-9_-]{1,63})*
 
 // isValidName: Whether `name` without trailing dot is labels of 1..63 letters, digits, `-` or `_`, max 253 chars
 func isValidName(name string) bool {
-	return len(name) <= limits.BlockListEntryMaxLen && nameRegex.MatchString(name)
+	return len(name) <= limits.BLOCK_LIST_ENTRY_MAX_LEN && nameRegex.MatchString(name)
 }
 
 var hostsHeaderNames = []string{

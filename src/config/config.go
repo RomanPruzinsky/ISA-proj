@@ -44,11 +44,11 @@ func (c Config) UseAllAddresses() bool {
 func DefaultConfig() Config {
 	return Config{
 		Upstream:  nil,
-		Port:      limits.PortDefault,
+		Port:      limits.PORT_DEFAULT,
 		Address:   AllAddresses,
 		Zones:     nil,
 		Blocklist: nil,
-		Timeout:   limits.TimeoutDefault * time.Second,
+		Timeout:   limits.TIMEOUT_DEFAULT * time.Second,
 		Insecure:  false,
 	}
 }

@@ -3,20 +3,20 @@ package limits
 import "github.com/miekg/dns"
 
 const (
-	// HeaderOctets: size of header
-	HeaderOctets = 12
+	// HEADER_OCTETS: size of header
+	HEADER_OCTETS = 12
 
-	// MinMessageOctets: shorter than this is `dropped`
-	MinMessageOctets = 12
+	// MIN_MESSAGE_OCTETS: shorter than this is `dropped`
+	MIN_MESSAGE_OCTETS = 12
 
-	// MaxMessageOctets: longest valid DNS message, also size of UDP read buffer
-	MaxMessageOctets = 65535
+	// MAX_MESSAGE_OCTETS: longest valid DNS message, also size of UDP read buffer
+	MAX_MESSAGE_OCTETS = 65535
 
-	// MaxNameOctets: name longer than this does not parse
-	MaxNameOctets = 255
+	// MAX_NAME_OCTETS: name longer than this does not parse
+	MAX_NAME_OCTETS = 255
 
-	// MaxLabelOctets: label length octet 64..191 does not parse
-	MaxLabelOctets = 63
+	// MAX_LABEL_OCTETS: label length octet 64..191 does not parse
+	MAX_LABEL_OCTETS = 63
 
 	// OPCODE_QUERY: `OPCODE` ≠ `QUERY` → `invalid`, `NOTIMP`
 	OPCODE_QUERY = dns.OpcodeQuery

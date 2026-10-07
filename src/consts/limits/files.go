@@ -1,10 +1,10 @@
 package limits
 
-// BlockListEntryMaxLen: blocklist name longer than this, excluding trailing dot, is error
-const BlockListEntryMaxLen = 253
+// BLOCK_LIST_ENTRY_MAX_LEN: blocklist name longer than this, excluding trailing dot, is error
+const BLOCK_LIST_ENTRY_MAX_LEN = 253
 
-// TtlBase: numeric base of TTL in zone file
-const TtlBase = 10
+// TTL_BASE: numeric base of TTL in zone file
+const TTL_BASE = 10
 
-// TtlBits: bit size of TTL in zone file, 31 bits is 2147483647
-const TtlBits = 31
+// TTL_BITS: bit size of TTL in zone file, 31 bits is 2147483647
+const TTL_BITS = 31

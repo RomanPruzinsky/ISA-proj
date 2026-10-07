@@ -8,7 +8,7 @@ import (
 
 // udpLimitted: Returns max UDP response size for client
 func udpLimitted(udpSize uint16) int {
-	return max(limits.EdnsMinPayload, min(int(udpSize), limits.EdnsMaxPayload))
+	return max(limits.EDNS_MIN_PAYLOAD, min(int(udpSize), limits.EDNS_MAX_PAYLOAD))
 }
 
 // headerOnlyResponse: Returns header-only `response` with TC set, bare OPT if `hasOpt`
@@ -23,7 +23,7 @@ func headerOnlyResponse(response []byte, hasOpt bool) []byte {
 	unpacked.Ns = nil
 	unpacked.Extra = nil
 	if hasOpt {
-		unpacked.SetEdns0(limits.EdnsMaxPayload, false)
+		unpacked.SetEdns0(limits.EDNS_MAX_PAYLOAD, false)
 	}
 
 	unpacked.Compress = false

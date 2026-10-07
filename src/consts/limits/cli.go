@@ -1,21 +1,21 @@
 package limits
 
 const (
-	// PortMin: `-p PORT` lower bound
-	PortMin = 1
+	// PORT_MIN: `-p PORT` lower bound
+	PORT_MIN = 1
 
-	// PortMax: `-p PORT` upper bound
-	PortMax = 65535
+	// PORT_MAX: `-p PORT` upper bound
+	PORT_MAX = 65535
 
-	// PortDefault: `-p PORT` default
-	PortDefault = 53
+	// PORT_DEFAULT: `-p PORT` default
+	PORT_DEFAULT = 53
 
-	// TimeoutMin: `-w TIMEOUT` lower bound
-	TimeoutMin = 1
+	// TIMEOUT_MIN: `-w TIMEOUT` lower bound
+	TIMEOUT_MIN = 1
 
-	// TimeoutMax: `-w TIMEOUT` upper bound
-	TimeoutMax = 3600
+	// TIMEOUT_MAX: `-w TIMEOUT` upper bound
+	TIMEOUT_MAX = 3600
 
-	// TimeoutDefault: `-w TIMEOUT` default
-	TimeoutDefault = 3
+	// TIMEOUT_DEFAULT: `-w TIMEOUT` default
+	TIMEOUT_DEFAULT = 3
 )

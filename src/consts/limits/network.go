@@ -1,12 +1,12 @@
 package limits
 
 const (
-	// TcpIdleTimeoutSeconds: MUST close connection after this idle
-	TcpIdleTimeoutSeconds = 10
+	// TCP_IDLE_TIMEOUT_SECONDS: MUST close connection after this idle
+	TCP_IDLE_TIMEOUT_SECONDS = 10
 
-	// TcpIdleToleranceSeconds: tolerance on top of TcpIdleTimeoutSeconds
-	TcpIdleToleranceSeconds = 5
+	// TCP_IDLE_TOLERANCE_SECONDS: tolerance on top of TCP_IDLE_TIMEOUT_SECONDS
+	TCP_IDLE_TOLERANCE_SECONDS = 5
 
-	// ShutdownTimeoutSeconds: SIGINT/SIGTERM MUST exit 0 within this
-	ShutdownTimeoutSeconds = 2
+	// SHUTDOWN_TIMEOUT_SECONDS: SIGINT/SIGTERM MUST exit 0 within this
+	SHUTDOWN_TIMEOUT_SECONDS = 2
 )

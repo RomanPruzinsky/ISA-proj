@@ -39,7 +39,7 @@ func fakeUpstream(t *testing.T, status int, body []byte, received *[]byte) *http
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if received != nil {
-			buffer := helpers.BytesArrayOfLength(limits.MaxMessageOctets)
+			buffer := helpers.BytesArrayOfLength(limits.MAX_MESSAGE_OCTETS)
 			n, _ := r.Body.Read(buffer)
 			*received = buffer[:n]
 		}

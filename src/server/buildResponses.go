@@ -55,7 +55,7 @@ func (q parsedMessage) reply(rc rcode.Rcode) dns.Msg {
 		reply.Question = []dns.Question{q.question}
 	}
 	if q.hasOpt {
-		reply.SetEdns0(limits.EdnsMaxPayload, false)
+		reply.SetEdns0(limits.EDNS_MAX_PAYLOAD, false)
 	}
 	return reply
 }

@@ -51,7 +51,7 @@ func forwardQuery(s *Server, originalMessage parsedMessage) processedMessageResu
 		return servfail()
 	}
 
-	responseBody, err := io.ReadAll(io.LimitReader(response.Body, limits.MaxMessageOctets+1))
+	responseBody, err := io.ReadAll(io.LimitReader(response.Body, limits.MAX_MESSAGE_OCTETS+1))
 	if err != nil {
 		return servfail()
 	}
@@ -83,7 +83,7 @@ func newHttpLauncher(gifnoc config.Config) http.Client {
 // isValidResponse: Whether upstream response `body` rightly answered forwarded `question`
 func isValidResponse(body []byte, question dns.Question) bool {
 	bodyLength := len(body)
-	if !(limits.MinMessageOctets <= bodyLength && bodyLength <= limits.MaxMessageOctets) {
+	if !(limits.MIN_MESSAGE_OCTETS <= bodyLength && bodyLength <= limits.MAX_MESSAGE_OCTETS) {
 		return false
 	}
 

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const upstream = "https://cloudflare-dns.com/dns-query"
+const UPSTREAM = "https://cloudflare-dns.com/dns-query"
 
 // writeTemp: Creates temporary file with `content` and returns its path
 func writeTemp(t *testing.T, content string) string {
@@ -28,43 +28,43 @@ func TestParseResult(t *testing.T) {
 		args []string
 		want ArgsParsingResult
 	}{
-		{"minimal", []string{"-u", upstream}, ALL_GOOD},
-		{"http upstream", []string{"-u", "http://localhost:8080/dns"}, ALL_GOOD},
-		{"all options", []string{"-u", upstream, "-p", "5353", "-a", "127.0.0.1", "-w", "10", "--insecure"}, ALL_GOOD},
-		{"any order", []string{"--insecure", "-w", "1", "-a", "::1", "-p", "1", "-u", upstream}, ALL_GOOD},
-		{"port max", []string{"-u", upstream, "-p", "65535"}, ALL_GOOD},
-		{"timeout max", []string{"-u", upstream, "-w", "3600"}, ALL_GOOD},
-		{"ipv6 address", []string{"-u", upstream, "-a", "::"}, ALL_GOOD},
+		{"minimal", []string{"-u", UPSTREAM}, ALL_GOOD},
+		{"http UPSTREAM", []string{"-u", "http://localhost:8080/dns"}, ALL_GOOD},
+		{"all options", []string{"-u", UPSTREAM, "-p", "5353", "-a", "127.0.0.1", "-w", "10", "--insecure"}, ALL_GOOD},
+		{"any order", []string{"--insecure", "-w", "1", "-a", "::1", "-p", "1", "-u", UPSTREAM}, ALL_GOOD},
+		{"port max", []string{"-u", UPSTREAM, "-p", "65535"}, ALL_GOOD},
+		{"timeout max", []string{"-u", UPSTREAM, "-w", "3600"}, ALL_GOOD},
+		{"ipv6 address", []string{"-u", UPSTREAM, "-a", "::"}, ALL_GOOD},
 
 		{"help", []string{"-h"}, HELP_CALLED},
 		{"long help", []string{"--help"}, HELP_CALLED},
 		{"help wins over invalid", []string{"-p", "0", "-x", "-h"}, HELP_CALLED},
 
 		{"no args", []string{}, ERROR},
-		{"no upstream", []string{"-p", "53"}, ERROR},
-		{"upstream no value", []string{"-u"}, ERROR},
-		{"upstream ftp", []string{"-u", "ftp://example.com"}, ERROR},
-		{"upstream no scheme", []string{"-u", "example.com"}, ERROR},
-		{"upstream repeated", []string{"-u", upstream, "-u", upstream}, ERROR},
-		{"port repeated", []string{"-u", upstream, "-p", "1", "-p", "2"}, ERROR},
-		{"port zero", []string{"-u", upstream, "-p", "0"}, ERROR},
-		{"port too big", []string{"-u", upstream, "-p", "65536"}, ERROR},
-		{"port negative", []string{"-u", upstream, "-p", "-1"}, ERROR},
-		{"port text", []string{"-u", upstream, "-p", "abc"}, ERROR},
-		{"port no value", []string{"-u", upstream, "-p"}, ERROR},
-		{"address repeated", []string{"-u", upstream, "-a", "::1", "-a", "::1"}, ERROR},
-		{"address hostname", []string{"-u", upstream, "-a", "localhost"}, ERROR},
-		{"address brackets", []string{"-u", upstream, "-a", "[::1]"}, ERROR},
-		{"address zone", []string{"-u", upstream, "-a", "fe80::1%eth0"}, ERROR},
-		{"timeout repeated", []string{"-u", upstream, "-w", "1", "-w", "2"}, ERROR},
-		{"timeout zero", []string{"-u", upstream, "-w", "0"}, ERROR},
-		{"timeout too big", []string{"-u", upstream, "-w", "3601"}, ERROR},
-		{"timeout text", []string{"-u", upstream, "-w", "1s"}, ERROR},
-		{"unknown option", []string{"-u", upstream, "-x"}, ERROR},
-		{"stray value", []string{"-u", upstream, "stray"}, ERROR},
+		{"no UPSTREAM", []string{"-p", "53"}, ERROR},
+		{"UPSTREAM no value", []string{"-u"}, ERROR},
+		{"UPSTREAM ftp", []string{"-u", "ftp://example.com"}, ERROR},
+		{"UPSTREAM no scheme", []string{"-u", "example.com"}, ERROR},
+		{"UPSTREAM repeated", []string{"-u", UPSTREAM, "-u", UPSTREAM}, ERROR},
+		{"port repeated", []string{"-u", UPSTREAM, "-p", "1", "-p", "2"}, ERROR},
+		{"port zero", []string{"-u", UPSTREAM, "-p", "0"}, ERROR},
+		{"port too big", []string{"-u", UPSTREAM, "-p", "65536"}, ERROR},
+		{"port negative", []string{"-u", UPSTREAM, "-p", "-1"}, ERROR},
+		{"port text", []string{"-u", UPSTREAM, "-p", "abc"}, ERROR},
+		{"port no value", []string{"-u", UPSTREAM, "-p"}, ERROR},
+		{"address repeated", []string{"-u", UPSTREAM, "-a", "::1", "-a", "::1"}, ERROR},
+		{"address hostname", []string{"-u", UPSTREAM, "-a", "localhost"}, ERROR},
+		{"address brackets", []string{"-u", UPSTREAM, "-a", "[::1]"}, ERROR},
+		{"address zone", []string{"-u", UPSTREAM, "-a", "fe80::1%eth0"}, ERROR},
+		{"timeout repeated", []string{"-u", UPSTREAM, "-w", "1", "-w", "2"}, ERROR},
+		{"timeout zero", []string{"-u", UPSTREAM, "-w", "0"}, ERROR},
+		{"timeout too big", []string{"-u", UPSTREAM, "-w", "3601"}, ERROR},
+		{"timeout text", []string{"-u", UPSTREAM, "-w", "1s"}, ERROR},
+		{"unknown option", []string{"-u", UPSTREAM, "-x"}, ERROR},
+		{"stray value", []string{"-u", UPSTREAM, "stray"}, ERROR},
 
-		{"zone missing file", []string{"-u", upstream, "-z", "/nonexistent"}, FILE_ERROR},
-		{"blocklist missing file", []string{"-u", upstream, "-b", "/nonexistent"}, FILE_ERROR},
+		{"zone missing file", []string{"-u", UPSTREAM, "-z", "/nonexistent"}, FILE_ERROR},
+		{"blocklist missing file", []string{"-u", UPSTREAM, "-b", "/nonexistent"}, FILE_ERROR},
 	}
 
 	for _, test := range tests {
@@ -79,12 +79,12 @@ func TestParseResult(t *testing.T) {
 
 // TestParseDefaults: Checks config of only mandatory args
 func TestParseDefaults(t *testing.T) {
-	config, result := Parse([]string{"-u", upstream})
+	config, result := Parse([]string{"-u", UPSTREAM})
 	if result != ALL_GOOD {
 		t.Fatalf("result = %v", result)
 	}
 
-	if config.Upstream.String() != upstream {
+	if config.Upstream.String() != UPSTREAM {
 		t.Errorf("Upstream = %v", config.Upstream)
 	}
 	if config.Port != 53 {
@@ -103,7 +103,7 @@ func TestParseDefaults(t *testing.T) {
 
 // TestParseValues: Checks config of all options set
 func TestParseValues(t *testing.T) {
-	args := []string{"-u", upstream, "-p", "5353", "-a", "192.168.1.10", "-w", "10", "--insecure"}
+	args := []string{"-u", UPSTREAM, "-p", "5353", "-a", "192.168.1.10", "-w", "10", "--insecure"}
 	config, result := Parse(args)
 	if result != ALL_GOOD {
 		t.Fatalf("result = %v", result)
@@ -130,7 +130,7 @@ func TestParseRepeatedFiles(t *testing.T) {
 	blockA := writeTemp(t, "ads.example.com\n")
 	blockB := writeTemp(t, "tracker.example.net\n")
 
-	args := []string{"-u", upstream, "-z", zoneA, "-z", zoneB, "-b", blockA, "-b", blockB}
+	args := []string{"-u", UPSTREAM, "-z", zoneA, "-z", zoneB, "-b", blockA, "-b", blockB}
 	config, result := Parse(args)
 	if result != ALL_GOOD {
 		t.Fatalf("result = %v", result)
@@ -153,11 +153,11 @@ func TestParseRepeatedFiles(t *testing.T) {
 func TestParseBadFileContent(t *testing.T) {
 	bad := writeTemp(t, "!!! nonsense\n")
 
-	_, result := Parse([]string{"-u", upstream, "-z", bad})
+	_, result := Parse([]string{"-u", UPSTREAM, "-z", bad})
 	if result != FILE_ERROR {
 		t.Errorf("bad zone: result = %v, want FILE_ERROR", result)
 	}
-	_, result = Parse([]string{"-u", upstream, "-b", bad})
+	_, result = Parse([]string{"-u", UPSTREAM, "-b", bad})
 	if result != FILE_ERROR {
 		t.Errorf("bad blocklist: result = %v, want FILE_ERROR", result)
 	}

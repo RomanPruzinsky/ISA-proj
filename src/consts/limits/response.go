@@ -1,12 +1,12 @@
 package limits
 
 const (
-	// UdpNoEdnsOctets: UDP response limit without `OPT`
-	UdpNoEdnsOctets = 512
+	// UDP_NO_EDNS_OCTETS: UDP response limit without `OPT`
+	UDP_NO_EDNS_OCTETS = 512
 
-	// EdnsMinPayload: Floor for client's advertised UDP payload size with `OPT`
-	EdnsMinPayload = 512
+	// EDNS_MIN_PAYLOAD: Floor for client's advertised UDP payload size with `OPT`
+	EDNS_MIN_PAYLOAD = 512
 
-	// EdnsMaxPayload: Ceiling for client's advertised UDP payload size with `OPT`
-	EdnsMaxPayload = 1232
+	// EDNS_MAX_PAYLOAD: Ceiling for client's advertised UDP payload size with `OPT`
+	EDNS_MAX_PAYLOAD = 1232
 )

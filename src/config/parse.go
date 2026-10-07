@@ -69,7 +69,7 @@ func Parse(args []string) (Config, ArgsParsingResult) {
 				}
 
 				p, err := strconv.Atoi(value)
-				if err != nil || p < limits.PortMin || p > limits.PortMax {
+				if err != nil || p < limits.PORT_MIN || p > limits.PORT_MAX {
 					return config, ERROR
 				}
 
@@ -123,7 +123,7 @@ func Parse(args []string) (Config, ArgsParsingResult) {
 				}
 
 				w, err := strconv.Atoi(value)
-				if err != nil || w < limits.TimeoutMin || w > limits.TimeoutMax {
+				if err != nil || w < limits.TIMEOUT_MIN || w > limits.TIMEOUT_MAX {
 					return config, ERROR
 				}
 

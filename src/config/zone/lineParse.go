@@ -19,7 +19,7 @@ import (
 
 // parseTtl: Parses `value` as TTL in 0..2147483647
 func parseTtl(value string) (uint32, error) {
-	number, err := strconv.ParseUint(value, limits.TtlBase, limits.TtlBits)
+	number, err := strconv.ParseUint(value, limits.TTL_BASE, limits.TTL_BITS)
 	if err != nil {
 		return 0, fmt.Errorf("invalid TTL `%s`", value)
 	}

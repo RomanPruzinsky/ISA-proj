@@ -19,7 +19,7 @@ import (
 
 // ListenUDP: Listens on UDP and does all procressing + response
 func ListenUDP(s *Server) {
-	content := helpers.BytesArrayOfLength(limits.MaxMessageOctets)
+	content := helpers.BytesArrayOfLength(limits.MAX_MESSAGE_OCTETS)
 
 	for s.udpOn {
 		n, addr, err := s.UDP.ReadFrom(content)
@@ -86,7 +86,7 @@ func processTCP(s *Server, conn net.Conn) {
 	client := normalizeClient(castedAddr.AddrPort())
 
 	for {
-		conn.SetReadDeadline(time.Now().Add(limits.TcpIdleTimeoutSeconds * time.Second))
+		conn.SetReadDeadline(time.Now().Add(limits.TCP_IDLE_TIMEOUT_SECONDS * time.Second))
 		var length uint16
 		if err := binary.Read(conn, binary.BigEndian, &length); err != nil {
 			return
