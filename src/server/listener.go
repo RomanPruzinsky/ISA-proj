@@ -17,16 +17,23 @@ import (
 //////////////////////////////////////
 /////////////// PUBLIC ///////////////
 
-// ListenUDP: Listens on UDP and does all procressing + response
+// ListenUDP: Starts listening goroutine on each UDP socket
 func ListenUDP(s *Server) {
+	for _, pc := range s.UDP {
+		go listenUDPSocket(s, pc)
+	}
+}
+
+// listenUDPSocket: Listens on UDP socket `pc` and does all procressing + response
+func listenUDPSocket(s *Server, pc net.PacketConn) {
 	content := helpers.BytesArrayOfLength(limits.MAX_MESSAGE_OCTETS)
 
 	for s.udpOn {
-		n, addr, err := s.UDP.ReadFrom(content)
+		n, addr, err := pc.ReadFrom(content)
 		if err == nil || n > 0 {
 			message := helpers.BytesArrayOfLength(n)
 			copy(message, content[:n])
-			s.Wg.Go(func() { processUDP(s, message, addr) })
+			s.Wg.Go(func() { processUDP(s, pc, message, addr) })
 		}
 		if err != nil && errors.Is(err, net.ErrClosed) {
 			return
@@ -52,8 +59,8 @@ func ListenTCP(s *Server) {
 //////////////////////////////////////
 ////////////// PRIVATE ///////////////
 
-// processUDP: Processes message over UDP
-func processUDP(s *Server, message []byte, addr net.Addr) {
+// processUDP: Processes message over UDP and answers from socket `pc`
+func processUDP(s *Server, pc net.PacketConn, message []byte, addr net.Addr) {
 	castedAddr, ok := addr.(*net.UDPAddr)
 	if !ok {
 		return
@@ -73,7 +80,7 @@ func processUDP(s *Server, message []byte, addr net.Addr) {
 			return
 		}
 	}
-	s.UDP.WriteTo(response, addr)
+	pc.WriteTo(response, addr)
 }
 
 // processTCP: Processes message over TCP
