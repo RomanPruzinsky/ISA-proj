@@ -81,8 +81,8 @@ func checkInvalid(t *testing.T, want rcode.Rcode, cases []stepCase) {
 			if result.verdict != verdict.INVALID || result.rcode != want {
 				t.Fatalf("got %s %s", result.verdict, result.rcode)
 			}
-			if result.parsed != test.parsed {
-				t.Errorf("parsed = %v", result.parsed)
+			if result.query.hasQuestion != test.parsed {
+				t.Errorf("hasQuestion = %v", result.query.hasQuestion)
 			}
 			checkResponse(t, test, result, want)
 		})
@@ -125,11 +125,12 @@ func checkResponse(t *testing.T, test stepCase, result processedMessageResult, w
 			t.Errorf("question % x", response[12:questionEnd])
 		}
 		wantType := qtype.Type(binary.BigEndian.Uint16(message[questionEnd-4:]))
-		if result.qname != "example.com." || result.qtype != wantType {
-			t.Errorf("qname %q, qtype %v", result.qname, result.qtype)
+		gotType := qtype.Type(result.query.question.Qtype)
+		if result.query.question.Name != "example.com." || gotType != wantType {
+			t.Errorf("qname %q, qtype %v", result.query.question.Name, gotType)
 		}
-	} else if result.qname != "" || result.qtype != 0 {
-		t.Errorf("unparsed result has qname %q, qtype %v", result.qname, result.qtype)
+	} else if result.query.question.Name != "" || result.query.question.Qtype != 0 {
+		t.Errorf("unparsed result has question %v", result.query.question)
 	}
 
 	opt := response[optStart:]

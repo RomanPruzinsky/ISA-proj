@@ -12,14 +12,9 @@ import (
 	"github.com/miekg/dns"
 )
 
-// buildLocalResult: Answers `question` from `foundZone`
-func buildLocalResult(
-	s *Server,
-	message []byte,
-	question dns.Question,
-	hasOpt bool,
-	foundZone zone.Zone,
-) processedMessageResult {
+// buildLocalResult: Answers question of `q` from `foundZone`
+func buildLocalResult(s *Server, q parsedMessage, foundZone zone.Zone) processedMessageResult {
+	question := q.question
 	searchedName := helpers.LowercasedLastdotless(question.Name)
 	currentZone := foundZone
 	var answers []dns.RR
@@ -75,12 +70,12 @@ func buildLocalResult(
 		authority = append(authority, &soa)
 	}
 
-	reply := buildReply(message, rc, question, true, hasOpt)
+	reply := q.reply(rc)
 	reply.Authoritative = true
 	reply.Answer = answers
 	reply.Ns = authority
 
-	return makeResultFromReply(reply, verdict.LOCAL, rc, question, true)
+	return q.resultFromReply(reply, verdict.LOCAL)
 }
 
 // findCname: Returns first CNAME of `records`, nil if there is none

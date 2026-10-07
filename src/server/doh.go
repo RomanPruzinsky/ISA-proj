@@ -16,21 +16,15 @@ import (
 	"github.com/miekg/dns"
 )
 
-// forwardQuery: Sends `message` with parsed `question` to upstream, `SERVFAIL` when it fails
-func forwardQuery(
-	s *Server,
-	originalMessage []byte,
-	question dns.Question,
-	hasOpt bool,
-) processedMessageResult {
+// forwardQuery: Sends raw message of `originalMessage` to upstream, `SERVFAIL` when it fails
+func forwardQuery(s *Server, originalMessage parsedMessage) processedMessageResult {
 	servfail := func() processedMessageResult {
-		return makeParsedResult(originalMessage, verdict.FORWARDED, rcode.SERV_FAIL, question, hasOpt)
+		return originalMessage.result(verdict.FORWARDED, rcode.SERV_FAIL)
 	}
 
-	newMessage := make([]byte, len(originalMessage))
-	copy(newMessage, originalMessage)
+	newMessage := make([]byte, len(originalMessage.raw))
+	copy(newMessage, originalMessage.raw)
 
-	originalId := helpers.Uint16At(originalMessage, 0)
 	newMessage[0] = 0
 	newMessage[1] = 0
 
@@ -62,19 +56,13 @@ func forwardQuery(
 		return servfail()
 	}
 
-	if !isValidResponse(responseBody, question) {
+	if !isValidResponse(responseBody, originalMessage.question) {
 		return servfail()
 	}
 
-	binary.BigEndian.PutUint16(responseBody, originalId)
+	binary.BigEndian.PutUint16(responseBody, originalMessage.id)
 
-	result := makeParsedResult(
-		originalMessage,
-		verdict.FORWARDED,
-		rcode.Rcode(responseBody[3]&0b0000_1111),
-		question,
-		hasOpt,
-	)
+	result := originalMessage.result(verdict.FORWARDED, rcode.Rcode(responseBody[3]&0b0000_1111))
 	result.response = responseBody
 	return result
 }

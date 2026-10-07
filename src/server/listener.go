@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"time"
 	"xpruzir00/isa-proj/src/consts/limits"
+	"xpruzir00/isa-proj/src/consts/qtype"
 	"xpruzir00/isa-proj/src/consts/verdict"
 	"xpruzir00/isa-proj/src/helpers"
 	"xpruzir00/isa-proj/src/logger"
@@ -66,8 +67,8 @@ func processUDP(s *Server, message []byte, addr net.Addr) {
 	}
 
 	response := processed.response
-	if len(response) > udpLimitted(processed.udpSize) {
-		response = headerOnlyResponse(response, processed.hasOpt)
+	if len(response) > udpLimitted(processed.query.udpSize) {
+		response = headerOnlyResponse(response, processed.query.hasOpt)
 		if response == nil {
 			return
 		}
@@ -116,11 +117,18 @@ func logResult(client netip.AddrPort, processed processedMessageResult) {
 		logger.LogDropped(client)
 		return
 	}
-	if !processed.parsed {
+	if !processed.query.hasQuestion {
 		logger.LogInvalid(client, processed.rcode)
 		return
 	}
-	logger.Log(client, processed.qname, processed.qtype, processed.verdict, processed.rcode)
+	question := processed.query.question
+	logger.Log(
+		client,
+		question.Name,
+		qtype.Type(question.Qtype),
+		processed.verdict,
+		processed.rcode,
+	)
 }
 
 // normalizeClient: Returns `ader` with specific final IPvX address + port

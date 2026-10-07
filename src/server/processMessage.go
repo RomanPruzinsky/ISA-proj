@@ -12,21 +12,10 @@ import (
 )
 
 type processedMessageResult struct {
+	query    parsedMessage
 	response []byte
-	parsed   bool
 	verdict  verdict.Verdict
 	rcode    rcode.Rcode
-	qname    string
-	qtype    qtype.Type
-	hasOpt   bool
-	udpSize  uint16
-}
-
-// withOptAndUdpSize: Sets `hasOpt` and `udpSize` to `r` and returns it
-func (r processedMessageResult) withOptAndUdpSize(hasOpt bool, udpSize uint16) processedMessageResult {
-	r.hasOpt = hasOpt
-	r.udpSize = udpSize
-	return r
 }
 
 // processMessage: Runs message processing checks on `message` received from `client`
@@ -35,58 +24,61 @@ func processMessage(s *Server, message []byte, client netip.AddrPort) processedM
 	if len(message) < limits.MinMessageOctets {
 		return makeDroppedResult()
 	}
+	q := newParsedMessage(message)
 
 	// 2. `QR` = 1 → `dropped`
-	m2 := message[2]
-	if helpers.GetQrcode(m2) {
+	if q.qr {
 		return makeDroppedResult()
 	}
 
 	// 3. `OPCODE` ≠ `QUERY` → `invalid`, `NOTIMP`
-	if helpers.GetOpcode(m2) != limits.OPCODE_QUERY {
-		return makeUnparsedResult(message, rcode.NOT_IMP)
+	if q.opcode != limits.OPCODE_QUERY {
+		return q.result(verdict.INVALID, rcode.NOT_IMP)
 	}
 
 	// 4. `QDCOUNT` ≠ 1 → `invalid`, `FORMERR` (RFC 9619; `QDCOUNT` = 0 by this specification)
 	if helpers.Uint16At(message, 4) != 1 {
-		return makeUnparsedResult(message, rcode.FORM_ERR)
+		return q.result(verdict.INVALID, rcode.FORM_ERR)
 	}
 
 	// 5. question does not parse → `invalid`, `FORMERR`
 	question, ancountStart, ok := parseQuestion(message)
 	if !ok {
-		return makeUnparsedResult(message, rcode.FORM_ERR)
+		return q.result(verdict.INVALID, rcode.FORM_ERR)
 	}
+	q.question = question
+	q.hasQuestion = true
 
 	// 6. remaining sections cannot be skipped, more than one `OPT` record, or `OPT` outside
 	// additional section or with non-root owner → `invalid`, `FORMERR`
 	hasOpt, udpSize, ok := validateSectionsAndGetUdpsizeAndOpt(message, ancountStart)
 	if !ok {
-		return makeInvalidResult(message, rcode.FORM_ERR, question, false)
+		return q.result(verdict.INVALID, rcode.FORM_ERR)
 	}
+	q.hasOpt = hasOpt
+	q.udpSize = udpSize
 
 	// 7. `QCLASS` ≠ `IN` (including `ANY`) → `invalid`, `NOTIMP`
 	if question.Qclass != limits.CLASS_IN {
-		return makeInvalidResult(message, rcode.NOT_IMP, question, hasOpt).withOptAndUdpSize(hasOpt, udpSize)
+		return q.result(verdict.INVALID, rcode.NOT_IMP)
 	}
 
 	// 8. `QTYPE` = `AXFR` or `IXFR` → `invalid`, `REFUSED`
 	if question.Qtype == uint16(qtype.AXFR) || question.Qtype == uint16(qtype.IXFR) {
-		return makeInvalidResult(message, rcode.REFUSED, question, hasOpt).withOptAndUdpSize(hasOpt, udpSize)
+		return q.result(verdict.INVALID, rcode.REFUSED)
 	}
 
 	// 9. otherwise `local`, `blocked`, or `forwarded`
 	searchedName := helpers.LowercasedLastdotless(question.Name)
 	if foundZone, found := s.gifnoc.Zones.GetLongest(searchedName); found {
-		return buildLocalResult(s, message, question, hasOpt, foundZone).withOptAndUdpSize(hasOpt, udpSize)
+		return buildLocalResult(s, q, foundZone)
 	}
 
 	if _, found := s.gifnoc.Blocklist.GetLongest(searchedName); found {
-		return makeParsedResult(message, verdict.BLOCKED, rcode.NX_DOMAIN, question, hasOpt).
-			withOptAndUdpSize(hasOpt, udpSize)
+		return q.result(verdict.BLOCKED, rcode.NX_DOMAIN)
 	}
 
-	return forwardQuery(s, message, question, hasOpt).withOptAndUdpSize(hasOpt, udpSize)
+	return forwardQuery(s, q)
 }
 
 // parseQuestion: Parses question of `message`, returns it with offset after it
