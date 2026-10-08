@@ -46,10 +46,9 @@ func listenUDP4(s *Server, pc *ipv4.PacketConn) {
 		message := helpers.BytesArrayOfLength(n)
 		copy(message, content[:n])
 		s.Wg.Go(func() {
-			response := processUDP(s, message, addr)
-			if response != nil {
+			processUDP(s, message, addr, func(response []byte) {
 				pc.WriteTo(response, &ipv4.ControlMessage{Src: cm.Dst}, addr)
-			}
+			})
 		})
 	}
 }
@@ -70,10 +69,9 @@ func listenUDP6(s *Server, pc *ipv6.PacketConn) {
 		message := helpers.BytesArrayOfLength(n)
 		copy(message, content[:n])
 		s.Wg.Go(func() {
-			response := processUDP(s, message, addr)
-			if response != nil {
+			processUDP(s, message, addr, func(response []byte) {
 				pc.WriteTo(response, &ipv6.ControlMessage{Src: cm.Dst}, addr)
-			}
+			})
 		})
 	}
 }
@@ -96,25 +94,23 @@ func ListenTCP(s *Server) {
 //////////////////////////////////////
 ////////////// PRIVATE ///////////////
 
-// processUDP: Processes message over UDP, returns response to send or nil
-func processUDP(s *Server, message []byte, addr net.Addr) []byte {
+// processUDP: Processes message over UDP, sends response using `send` and then logs it
+func processUDP(s *Server, message []byte, addr net.Addr, send func([]byte)) {
 	castedAddr, ok := addr.(*net.UDPAddr)
 	if !ok {
-		return nil
+		return
 	}
 	client := normalizeClient(castedAddr.AddrPort())
 
 	processed := processMessage(s, message, client)
+	if processed.response != nil {
+		response := processed.response
+		if len(response) > udpLimitted(processed.query.udpSize) {
+			response = headerOnlyResponse(response, processed.query.hasOpt)
+		}
+		send(response)
+	}
 	logResult(client, processed)
-	if processed.response == nil {
-		return nil
-	}
-
-	response := processed.response
-	if len(response) > udpLimitted(processed.query.udpSize) {
-		return headerOnlyResponse(response, processed.query.hasOpt)
-	}
-	return response
 }
 
 // processTCP: Processes message over TCP
@@ -139,8 +135,8 @@ func processTCP(s *Server, conn net.Conn) {
 		}
 
 		processed := processMessage(s, message, client)
-		logResult(client, processed)
 		if processed.response == nil {
+			logResult(client, processed)
 			return
 		}
 		processedLen := len(processed.response)
@@ -149,6 +145,7 @@ func processTCP(s *Server, conn net.Conn) {
 		binary.BigEndian.PutUint16(result, uint16(processedLen))
 		copy(result[2:], processed.response)
 		conn.Write(result)
+		logResult(client, processed)
 	}
 }
 

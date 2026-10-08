@@ -37,6 +37,8 @@ func main() {
 				os.Exit(exit.UNAVAILABLE)
 			}
 
+			signal.Ignore(syscall.SIGPIPE)
+
 			stop := make(chan os.Signal, 1)
 			signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 
