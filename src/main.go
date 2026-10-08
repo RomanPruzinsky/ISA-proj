@@ -4,8 +4,10 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 	"xpruzir00/isa-proj/src/config"
 	"xpruzir00/isa-proj/src/consts/exit"
+	"xpruzir00/isa-proj/src/consts/limits"
 	"xpruzir00/isa-proj/src/consts/print"
 	"xpruzir00/isa-proj/src/server"
 )
@@ -42,6 +44,10 @@ func main() {
 			go server.ListenTCP(srv)
 
 			<-stop
+
+			time.AfterFunc(limits.SHUTDOWN_TIMEOUT_SECONDS*time.Millisecond, func() {
+				os.Exit(exit.ALL_GOOD)
+			})
 
 			srv.Close()
 			os.Exit(exit.ALL_GOOD)
