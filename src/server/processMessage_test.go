@@ -5,6 +5,7 @@ package server
 import (
 	"encoding/binary"
 	"net/netip"
+	"slices"
 	"testing"
 	"xpruzir00/isa-proj/src/consts/limits"
 	"xpruzir00/isa-proj/src/consts/qtype"
@@ -203,6 +204,9 @@ func TestStep5Question(t *testing.T) {
 		{"name runs past message", join(header(0, 0, 1, 0, 0, 0), exampleName[:5]), false, 0},
 		{"QTYPE runs past message", join(header(0, 0, 1, 0, 0, 0), exampleName, []byte{0, 1}), false, 0},
 		{"QCLASS runs past message", join(header(0, 0, 1, 0, 0, 0), exampleName, []byte{0, 1, 0}), false, 0},
+		{"header only", slices.Clip(header(0, 0, 1, 0, 0, 0)), false, 0},
+		{"label runs past message", slices.Clip(join(header(0, 0, 1, 0, 0, 0), []byte{5, 'a', 'b'})), false, 0},
+		{"name without terminator", slices.Clip(join(header(0, 0, 1, 0, 0, 0), []byte{3, 'a', 'b', 'c'})), false, 0},
 	})
 }
 

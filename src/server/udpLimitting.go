@@ -1,7 +1,9 @@
 package server
 
 import (
+	"encoding/binary"
 	"xpruzir00/isa-proj/src/consts/limits"
+	"xpruzir00/isa-proj/src/helpers"
 
 	"github.com/miekg/dns"
 )
@@ -11,25 +13,28 @@ func udpLimitted(udpSize uint16) int {
 	return max(limits.EDNS_MIN_PAYLOAD, min(int(udpSize), limits.EDNS_MAX_PAYLOAD))
 }
 
-// headerOnlyResponse: Returns header-only `response` with TC set, bare OPT if `hasOpt`
+// headerOnlyResponse: Returns header and question of `response` with TC set, bare OPT if `hasOpt`
 func headerOnlyResponse(response []byte, hasOpt bool) []byte {
-	var unpacked dns.Msg
-	if err := unpacked.Unpack(response); err != nil {
-		return nil
+	end := limits.HEADER_OCTETS
+	qdCount := uint16(0)
+	if helpers.Uint16At(response, 4) == 1 {
+		if _, questionEnd, ok := parseQuestion(response); ok {
+			end = questionEnd
+			qdCount = 1
+		}
 	}
 
-	unpacked.Truncated = true
-	unpacked.Answer = nil
-	unpacked.Ns = nil
-	unpacked.Extra = nil
+	truncated := append([]byte{}, response[:end]...)
+	truncated[2] |= 0b0000_0010
+	binary.BigEndian.PutUint16(truncated[4:], qdCount)
+	clear(truncated[6:limits.HEADER_OCTETS])
+
 	if hasOpt {
-		unpacked.SetEdns0(limits.EDNS_MAX_PAYLOAD, false)
+		binary.BigEndian.PutUint16(truncated[10:], 1)
+		truncated = append(truncated, 0)
+		truncated = binary.BigEndian.AppendUint16(truncated, dns.TypeOPT)
+		truncated = binary.BigEndian.AppendUint16(truncated, limits.EDNS_MAX_PAYLOAD)
+		truncated = append(truncated, 0, 0, 0, 0, 0, 0)
 	}
-
-	unpacked.Compress = false
-	packed, err := unpacked.Pack()
-	if err != nil {
-		return nil
-	}
-	return packed
+	return truncated
 }

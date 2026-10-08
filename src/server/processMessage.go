@@ -94,8 +94,12 @@ func parseQuestion(message []byte) (dns.Question, int, bool) {
 	}
 
 	nameEnd := position + 1
+	if nameEnd+4 > messageLength {
+		return dns.Question{}, 0, false
+	}
+
 	name, _, err := dns.UnpackDomainName(message[:nameEnd], limits.HEADER_OCTETS)
-	if err != nil || nameEnd+4 > messageLength {
+	if err != nil {
 		return dns.Question{}, 0, false
 	}
 

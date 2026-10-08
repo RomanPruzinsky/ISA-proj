@@ -169,9 +169,9 @@ func logResult(client netip.AddrPort, processed processedMessageResult) {
 	)
 }
 
-// normalizeClient: Returns `ader` with specific final IPvX address + port
+// normalizeClient: Returns `addr` as plain IPv4 or IPv6 without zone + port
 func normalizeClient(addr netip.AddrPort) netip.AddrPort {
-	return netip.AddrPortFrom(addr.Addr().Unmap(), addr.Port())
+	return netip.AddrPortFrom(addr.Addr().Unmap().WithZone(""), addr.Port())
 }
 
 ////////////// PRIVATE ///////////////

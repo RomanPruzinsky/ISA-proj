@@ -138,6 +138,12 @@ func buildRecord(zone *Zone, record recordLine) (dns.RR, error) {
 		if len(record.rData) != 7 {
 			return nil, fmt.Errorf("SOA needs 7 fields")
 		}
+		for _, counter := range record.rData[2:6] {
+			_, err := strconv.ParseUint(counter, limits.TTL_BASE, limits.SOA_COUNTER_BITS)
+			if err != nil {
+				return nil, fmt.Errorf("SOA counter `%s` is not valid", counter)
+			}
+		}
 		_, err := parseTtl(record.rData[6])
 		if err != nil {
 			return nil, fmt.Errorf("SOA minimum: %s", err)

@@ -130,6 +130,25 @@ func TestBindUdpTaken(t *testing.T) {
 	}
 }
 
+// TestBindUdp6TakenWithoutAddress: Checks bind fails when only IPv6 UDP port is used
+func TestBindUdp6TakenWithoutAddress(t *testing.T) {
+	requireIPv6(t)
+	taken, err := net.ListenPacket("udp6", "[::]:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer taken.Close()
+
+	cfg := config.DefaultConfig()
+	cfg.Port = uint16(taken.LocalAddr().(*net.UDPAddr).Port)
+
+	second, err := Bind(cfg)
+	if err == nil {
+		second.Close()
+		t.Fatal("bind should fail")
+	}
+}
+
 // TestBindTcpTakenClosesUdp: Checks failed TCP bind does not leave UDP socket open
 func TestBindTcpTakenClosesUdp(t *testing.T) {
 	taken, err := net.Listen("tcp", "127.0.0.1:0")

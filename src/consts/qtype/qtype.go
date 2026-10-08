@@ -1,6 +1,10 @@
 package qtype
 
-import "github.com/miekg/dns"
+import (
+	"strconv"
+
+	"github.com/miekg/dns"
+)
 
 // Type: QTYPE
 type Type uint16
@@ -34,7 +38,11 @@ const (
 	IXFR Type = Type(dns.TypeIXFR)
 )
 
-// String: Returns name of `t`, for example `A`
+// String: Returns IANA mnemonic of `t`, for example `A`, or `TYPE<n>` if it has none
 func (t Type) String() string {
-	return dns.TypeToString[uint16(t)]
+	name, registered := dns.TypeToString[uint16(t)]
+	if !registered || t == Type(dns.TypeNone) || t == Type(dns.TypeReserved) {
+		return "TYPE" + strconv.Itoa(int(t))
+	}
+	return name
 }

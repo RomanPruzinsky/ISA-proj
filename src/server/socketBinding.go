@@ -2,10 +2,12 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"strconv"
 	"sync"
+	"syscall"
 	"xpruzir00/isa-proj/src/config"
 	"xpruzir00/isa-proj/src/consts/print"
 	"xpruzir00/isa-proj/src/consts/socket"
@@ -114,7 +116,7 @@ func bindUDP(addr string, ypeTipe socket.IPv) (*ipv4.PacketConn, *ipv6.PacketCon
 			udp6 = ipv6.NewPacketConn(pc)
 			err = udp6.SetControlMessage(ipv6.FlagDst, true)
 		}
-		if err != nil && ypeTipe == socket.IPv6 {
+		if err != nil && (ypeTipe == socket.IPv6 || errors.Is(err, syscall.EADDRINUSE)) {
 			closeUDP(udp4, udp6)
 			return nil, nil, err
 		}

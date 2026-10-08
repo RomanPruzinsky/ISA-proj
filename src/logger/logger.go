@@ -9,8 +9,6 @@ import (
 	"xpruzir00/isa-proj/src/consts/qtype"
 	"xpruzir00/isa-proj/src/consts/rcode"
 	"xpruzir00/isa-proj/src/consts/verdict"
-
-	"github.com/miekg/dns"
 )
 
 ////////////////////////////////////
@@ -23,7 +21,7 @@ func Log(
 	verdict verdict.Verdict,
 	rc rcode.Rcode,
 ) {
-	logOutput(client.String(), strings.ToLower(qname), dns.Type(qtype).String(), verdict, rc.String())
+	logOutput(client.String(), escapeName(qname), qtype.String(), verdict, rc.String())
 }
 
 func LogInvalid(client netip.AddrPort, rc rcode.Rcode) {
@@ -39,6 +37,13 @@ func LogDropped(client netip.AddrPort) {
 ///////////// PRIVATE //////////////
 
 var mutex sync.Mutex
+
+var nameEscaper = strings.NewReplacer(`\ `, `\032`, `\'`, `'`, `$`, `\$`)
+
+// escapeName: Returns lowercased `name` with escapes
+func escapeName(name string) string {
+	return nameEscaper.Replace(strings.ToLower(name))
+}
 
 func logOutput(
 	client string,
