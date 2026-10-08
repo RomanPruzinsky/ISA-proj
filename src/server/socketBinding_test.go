@@ -44,7 +44,7 @@ func tcpPort(srv *Server) int {
 
 // udpPort: Port of UDP socket
 func udpPort(srv *Server) int {
-	return srv.UDP[0].LocalAddr().(*net.UDPAddr).Port
+	return srv.UDP4.LocalAddr().(*net.UDPAddr).Port
 }
 
 // canDial: Whether TCP connection to `host:port` succeeds
@@ -74,8 +74,8 @@ func TestAcceptsUdpAndTcp(t *testing.T) {
 	client.Write([]byte("aa"))
 
 	buf := helpers.BytesArrayOfLength(16)
-	srv.UDP[0].SetReadDeadline(time.Now().Add(time.Second))
-	n, _, err := srv.UDP[0].ReadFrom(buf)
+	srv.UDP4.SetReadDeadline(time.Now().Add(time.Second))
+	n, _, _, err := srv.UDP4.ReadFrom(buf)
 	if err != nil || string(buf[:n]) != "aa" {
 		t.Errorf("UDP datagram not received: %v", err)
 	}

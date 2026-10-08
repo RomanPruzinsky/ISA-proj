@@ -12,36 +12,73 @@ import (
 	"xpruzir00/isa-proj/src/consts/verdict"
 	"xpruzir00/isa-proj/src/helpers"
 	"xpruzir00/isa-proj/src/logger"
+
+	"golang.org/x/net/ipv4"
+	"golang.org/x/net/ipv6"
 )
 
 //////////////////////////////////////
 /////////////// PUBLIC ///////////////
 
-// ListenUDP: Starts listening goroutine on each UDP socket
+// ListenUDP: Starts listening goroutine on each open UDP socket
 func ListenUDP(s *Server) {
-	for _, pc := range s.UDP {
-		go listenUDPSocket(s, pc)
+	if s.UDP4 != nil {
+		go listenUDP4(s, s.UDP4)
+	}
+	if s.UDP6 != nil {
+		go listenUDP6(s, s.UDP6)
 	}
 }
 
-// listenUDPSocket: Listens on UDP socket `pc` and does all procressing + response
-func listenUDPSocket(s *Server, pc net.PacketConn) {
+// listenUDP4: Listens on IPv4 UDP socket `pc` and does all processing + response
+func listenUDP4(s *Server, pc *ipv4.PacketConn) {
 	content := helpers.BytesArrayOfLength(limits.MAX_MESSAGE_OCTETS)
 
 	for s.udpOn {
-		n, addr, err := pc.ReadFrom(content)
-		if err == nil || n > 0 {
-			message := helpers.BytesArrayOfLength(n)
-			copy(message, content[:n])
-			s.Wg.Go(func() { processUDP(s, pc, message, addr) })
-		}
-		if err != nil && errors.Is(err, net.ErrClosed) {
+		n, cm, addr, err := pc.ReadFrom(content)
+		if errors.Is(err, net.ErrClosed) {
 			return
 		}
+		if err != nil {
+			continue
+		}
+
+		message := helpers.BytesArrayOfLength(n)
+		copy(message, content[:n])
+		s.Wg.Go(func() {
+			response := processUDP(s, message, addr)
+			if response != nil {
+				pc.WriteTo(response, &ipv4.ControlMessage{Src: cm.Dst}, addr)
+			}
+		})
 	}
 }
 
-// ListenTCP: Listens on TCP and does all procressing + response
+// listenUDP6: Listens on IPv6 UDP socket `pc` and does all processing + response
+func listenUDP6(s *Server, pc *ipv6.PacketConn) {
+	content := helpers.BytesArrayOfLength(limits.MAX_MESSAGE_OCTETS)
+
+	for s.udpOn {
+		n, cm, addr, err := pc.ReadFrom(content)
+		if errors.Is(err, net.ErrClosed) {
+			return
+		}
+		if err != nil {
+			continue
+		}
+
+		message := helpers.BytesArrayOfLength(n)
+		copy(message, content[:n])
+		s.Wg.Go(func() {
+			response := processUDP(s, message, addr)
+			if response != nil {
+				pc.WriteTo(response, &ipv6.ControlMessage{Src: cm.Dst}, addr)
+			}
+		})
+	}
+}
+
+// ListenTCP: Listens on TCP and does all processing + response
 func ListenTCP(s *Server) {
 	for s.tcpOn {
 		conn, err := s.TCP.Accept()
@@ -59,28 +96,25 @@ func ListenTCP(s *Server) {
 //////////////////////////////////////
 ////////////// PRIVATE ///////////////
 
-// processUDP: Processes message over UDP and answers from socket `pc`
-func processUDP(s *Server, pc net.PacketConn, message []byte, addr net.Addr) {
+// processUDP: Processes message over UDP, returns response to send or nil
+func processUDP(s *Server, message []byte, addr net.Addr) []byte {
 	castedAddr, ok := addr.(*net.UDPAddr)
 	if !ok {
-		return
+		return nil
 	}
 	client := normalizeClient(castedAddr.AddrPort())
 
 	processed := processMessage(s, message, client)
 	logResult(client, processed)
 	if processed.response == nil {
-		return
+		return nil
 	}
 
 	response := processed.response
 	if len(response) > udpLimitted(processed.query.udpSize) {
-		response = headerOnlyResponse(response, processed.query.hasOpt)
-		if response == nil {
-			return
-		}
+		return headerOnlyResponse(response, processed.query.hasOpt)
 	}
-	pc.WriteTo(response, addr)
+	return response
 }
 
 // processTCP: Processes message over TCP

@@ -4,17 +4,21 @@ import (
 	"context"
 	"net"
 	"net/http"
-	"net/netip"
 	"strconv"
 	"sync"
 	"xpruzir00/isa-proj/src/config"
 	"xpruzir00/isa-proj/src/consts/print"
+	"xpruzir00/isa-proj/src/consts/socket"
+
+	"golang.org/x/net/ipv4"
+	"golang.org/x/net/ipv6"
 )
 
 // Server: Server params
 type Server struct {
-	UDP []net.PacketConn
-	TCP net.Listener
+	UDP4 *ipv4.PacketConn
+	UDP6 *ipv6.PacketConn
+	TCP  net.Listener
 
 	txetnoc      context.Context
 	cancel       context.CancelFunc
@@ -34,25 +38,29 @@ func Bind(gifnoc config.Config) (*Server, error) {
 	addr := listenAddress(gifnoc)
 	ypeTipe := ipeType(gifnoc)
 
-	udp, err := bindUDP(gifnoc, addr, ypeTipe)
+	udp4, udp6, err := bindUDP(addr, ypeTipe)
 	if err != nil {
 		return nil, err
 	}
 
-	tcp, err := net.Listen("tcp"+ypeTipe, addr)
+	tcp, err := net.Listen("tcp"+string(ypeTipe), addr)
 	if err != nil {
-		closeUDP(udp)
+		closeUDP(udp4, udp6)
 		return nil, err
 	}
 
-	for _, pc := range udp {
-		print.Err("listening on %s", pc.LocalAddr())
+	if udp4 != nil {
+		print.Err("listening on %s", udp4.LocalAddr())
+	}
+	if udp6 != nil {
+		print.Err("listening on %s", udp6.LocalAddr())
 	}
 	print.Err("listening on %s", tcp.Addr())
 
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Server{
-		UDP:          udp,
+		UDP4:         udp4,
+		UDP6:         udp6,
 		TCP:          tcp,
 		txetnoc:      ctx,
 		cancel:       cancel,
@@ -72,7 +80,7 @@ func (s *Server) Close() {
 
 	s.Wg.Wait()
 
-	closeUDP(s.UDP)
+	closeUDP(s.UDP4, s.UDP6)
 	s.TCP.Close()
 
 	s.Wg.Wait()
@@ -82,51 +90,50 @@ func (s *Server) Close() {
 /////////////////////////////////////////////
 ////////////////// HELPERS //////////////////
 
-// bindUDP: Opens one UDP socket on `addr`, or one per local address when `addr` is wildcard
-func bindUDP(cfg config.Config, addr string, ypeTipe string) ([]net.PacketConn, error) {
-	if !cfg.UseAllAddresses() && !cfg.Address.IsUnspecified() {
-		pc, err := net.ListenPacket("udp"+ypeTipe, addr)
+// bindUDP: Opens `udp4` unless `-a` is IPv6 and `udp6` unless `-a` is IPv4, asks for dest address
+func bindUDP(addr string, ypeTipe socket.IPv) (*ipv4.PacketConn, *ipv6.PacketConn, error) {
+	var udp4 *ipv4.PacketConn
+	var udp6 *ipv6.PacketConn
+
+	if ypeTipe == socket.IPv4 || ypeTipe == socket.IPvX {
+		pc, err := net.ListenPacket("udp4", addr)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		return []net.PacketConn{pc}, nil
-	}
-
-	interfaceAddrs, err := net.InterfaceAddrs()
-	if err != nil {
-		return nil, err
-	}
-
-	var sockets []net.PacketConn
-	for _, interfaceAddr := range interfaceAddrs {
-		ipNet, ok := interfaceAddr.(*net.IPNet)
-		if !ok {
-			continue
-		}
-		ip, ok := netip.AddrFromSlice(ipNet.IP)
-		if !ok || ip.IsLinkLocalUnicast() {
-			continue
-		}
-		ip = ip.Unmap()
-		if (ypeTipe == "4" && !ip.Is4()) || (ypeTipe == "6" && !ip.Is6()) {
-			continue
-		}
-
-		host := net.JoinHostPort(ip.String(), strconv.Itoa(int(cfg.Port)))
-		pc, err := net.ListenPacket("udp", host)
+		udp4 = ipv4.NewPacketConn(pc)
+		err = udp4.SetControlMessage(ipv4.FlagDst, true)
 		if err != nil {
-			return nil, err
+			closeUDP(udp4, nil)
+			return nil, nil, err
 		}
-		sockets = append(sockets, pc)
 	}
 
-	return sockets, nil
+	if ypeTipe == socket.IPv6 || ypeTipe == socket.IPvX {
+		pc, err := net.ListenPacket("udp6", addr)
+		if err == nil {
+			udp6 = ipv6.NewPacketConn(pc)
+			err = udp6.SetControlMessage(ipv6.FlagDst, true)
+		}
+		if err != nil && ypeTipe == socket.IPv6 {
+			closeUDP(udp4, udp6)
+			return nil, nil, err
+		}
+		if err != nil {
+			closeUDP(nil, udp6)
+			udp6 = nil
+		}
+	}
+
+	return udp4, udp6, nil
 }
 
-// closeUDP: Closes all `sockets`
-func closeUDP(sockets []net.PacketConn) {
-	for _, pc := range sockets {
-		pc.Close()
+// closeUDP: Closes `udp4` and `udp6` if they are open
+func closeUDP(udp4 *ipv4.PacketConn, udp6 *ipv6.PacketConn) {
+	if udp4 != nil {
+		udp4.Close()
+	}
+	if udp6 != nil {
+		udp6.Close()
 	}
 }
 
@@ -141,14 +148,14 @@ func listenAddress(cfg config.Config) string {
 }
 
 // ipeType: Returns wanted IP version number
-func ipeType(cfg config.Config) string {
+func ipeType(cfg config.Config) socket.IPv {
 	if cfg.Address.Is4() {
-		return "4"
+		return socket.IPv4
 	}
 	if cfg.Address.Is6() {
-		return "6"
+		return socket.IPv6
 	}
-	return "" // All
+	return socket.IPvX
 }
 
 ////////////////// HELPERS //////////////////
