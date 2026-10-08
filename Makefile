@@ -1,17 +1,17 @@
 ###################
 # subject	ISA
-# task		proj
+# task		project
 # author 	Roman Pružinský
 # xlogin 	xpruzir00
 # faculty	VUT-FIT
 ###################
 
-TARGET=isa-proj
+TARGET=isa-dnsproxy
 XLOGIN=xpruzir00
 
 SRC_DIR = src
 
-.PHONY: all c clean run zip zipp test NixDevShellName shell
+.PHONY: all $(TARGET) c clean run zip zipp test NixDevShellName shell
 
 ######################################
 ############## defauls ###############
@@ -29,21 +29,20 @@ shell:
 ################ run #################
 
 run:
-	go run ./$(SRC_DIR)
+	go run ./$(SRC_DIR) $(ARGS)
 
 ################ run #################
 ######################################
 ################ libs ################
 
 $(TARGET):
-	go build -o $(TARGET) ./$(SRC_DIR)
+	CGO_ENABLED=0 go build -trimpath -o $(TARGET) ./$(SRC_DIR)
 
 ################ libs ################
 ######################################
 ################ test ################
 
-test:
-	go vet ./$(SRC_DIR)/...
+test: vet
 	go test -count=1 ./$(SRC_DIR)/...
 
 ################ test ################
@@ -62,7 +61,10 @@ zip: clean
 
 # nix develop ../dev-envs#go
 
+vet:
+	go vet ./$(SRC_DIR)/...
+
 zipp:
 	rm -f $(XLOGIN)_zipp.zip
-	zip -r $(XLOGIN)_zipp.zip . -x "ipk*" "goDemo/*" "dev-envs/*" ".direnv/*" ".git/*" CLAUDE.md
+	zip -r $(XLOGIN)_zipp.zip . -x "ipk*" "goDemo/*" "dev-envs/*" ".direnv/*" ".git/*" "$(TARGET)" "*.zip" CLAUDE.md
 	cp $(XLOGIN)_zipp.zip ~/Downloads/

@@ -14,7 +14,7 @@ alebo `make shell`. Priečinok obsahuje `.envrc` pre `direnv` - po `direnv allow
 
 ```shell
 make
-./isa-proj <argumenty>
+./isa-dnsproxy <argumenty>
 ```
 
 ## Testovanie
