@@ -37,6 +37,7 @@ func main() {
 				os.Exit(exit.UNAVAILABLE)
 			}
 
+			// Platform dependent: Linux
 			signal.Ignore(syscall.SIGPIPE)
 
 			stop := make(chan os.Signal, 1)

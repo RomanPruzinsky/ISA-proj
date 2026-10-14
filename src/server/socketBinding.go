@@ -103,6 +103,7 @@ func bindUDP(addr string, ypeTipe socket.IPv) (*ipv4.PacketConn, *ipv6.PacketCon
 			return nil, nil, err
 		}
 		udp4 = ipv4.NewPacketConn(pc)
+		// Platform dependent: Linux
 		err = udp4.SetControlMessage(ipv4.FlagDst, true)
 		if err != nil {
 			closeUDP(udp4, nil)
@@ -114,8 +115,10 @@ func bindUDP(addr string, ypeTipe socket.IPv) (*ipv4.PacketConn, *ipv6.PacketCon
 		pc, err := net.ListenPacket("udp6", addr)
 		if err == nil {
 			udp6 = ipv6.NewPacketConn(pc)
+			// Platform dependent: Linux
 			err = udp6.SetControlMessage(ipv6.FlagDst, true)
 		}
+		// Platform dependent: Linux
 		if err != nil && (ypeTipe == socket.IPv6 || errors.Is(err, syscall.EADDRINUSE)) {
 			closeUDP(udp4, udp6)
 			return nil, nil, err

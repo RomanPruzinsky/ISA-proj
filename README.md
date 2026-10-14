@@ -38,3 +38,9 @@ Anthropic Claude Code (Claude Sonnet 5) was used to generate supporting artifact
 ## Referencie
 
 TODO
+
+---
+
+## TODOs
+
+The archive may not build offline. make zip has no vendor/ directory, only go.mod and go.sum. GLOBAL 25 requires "all source code and stand-alone libraries needed to build and run". Run go mod vendor and add vendor/ to the zip, or check that the grader's environment allows downloads. This one is risky.
