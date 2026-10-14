@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"syscall"
+	"time"
 	"xpruzir00/isa-proj/src/config"
 	"xpruzir00/isa-proj/src/consts/print"
 	"xpruzir00/isa-proj/src/consts/socket"
@@ -28,8 +30,8 @@ type Server struct {
 	gifnoc       config.Config
 	httpLauncher http.Client
 
-	udpOn bool
-	tcpOn bool
+	udpOn atomic.Bool
+	tcpOn atomic.Bool
 }
 
 /////////////////////////////////////////////
@@ -60,7 +62,7 @@ func Bind(gifnoc config.Config) (*Server, error) {
 	print.Err("listening on %s", tcp.Addr())
 
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Server{
+	srv := &Server{
 		UDP4:         udp4,
 		UDP6:         udp6,
 		TCP:          tcp,
@@ -68,24 +70,30 @@ func Bind(gifnoc config.Config) (*Server, error) {
 		cancel:       cancel,
 		gifnoc:       gifnoc,
 		httpLauncher: newHttpLauncher(gifnoc),
-		udpOn:        true,
-		tcpOn:        true,
-	}, nil
+	}
+	srv.udpOn.Store(true)
+	srv.tcpOn.Store(true)
+	return srv, nil
 }
 
-// Close: Closes created sockets
+// Close: Stops reading new messages, finishes in-flight ones with `SERVFAIL`, then closes sockets
 func (s *Server) Close() {
 	s.cancel()
 
-	s.udpOn = false
-	s.tcpOn = false
+	s.udpOn.Store(false)
+	s.tcpOn.Store(false)
+
+	if s.UDP4 != nil {
+		s.UDP4.SetReadDeadline(time.Now())
+	}
+	if s.UDP6 != nil {
+		s.UDP6.SetReadDeadline(time.Now())
+	}
+	s.TCP.Close()
 
 	s.Wg.Wait()
 
 	closeUDP(s.UDP4, s.UDP6)
-	s.TCP.Close()
-
-	s.Wg.Wait()
 }
 
 /////////////////// MAINS ///////////////////

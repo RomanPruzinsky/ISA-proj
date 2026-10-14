@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/binary"
 	"errors"
 	"io"
@@ -34,7 +35,7 @@ func ListenUDP(s *Server) {
 func listenUDP4(s *Server, pc *ipv4.PacketConn) {
 	content := helpers.BytesArrayOfLength(limits.MAX_MESSAGE_OCTETS)
 
-	for s.udpOn {
+	for s.udpOn.Load() {
 		n, cm, addr, err := pc.ReadFrom(content)
 		if errors.Is(err, net.ErrClosed) {
 			return
@@ -57,7 +58,7 @@ func listenUDP4(s *Server, pc *ipv4.PacketConn) {
 func listenUDP6(s *Server, pc *ipv6.PacketConn) {
 	content := helpers.BytesArrayOfLength(limits.MAX_MESSAGE_OCTETS)
 
-	for s.udpOn {
+	for s.udpOn.Load() {
 		n, cm, addr, err := pc.ReadFrom(content)
 		if errors.Is(err, net.ErrClosed) {
 			return
@@ -78,7 +79,7 @@ func listenUDP6(s *Server, pc *ipv6.PacketConn) {
 
 // ListenTCP: Listens on TCP and does all processing + response
 func ListenTCP(s *Server) {
-	for s.tcpOn {
+	for s.tcpOn.Load() {
 		conn, err := s.TCP.Accept()
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
@@ -116,6 +117,8 @@ func processUDP(s *Server, message []byte, addr net.Addr, send func([]byte)) {
 // processTCP: Processes message over TCP
 func processTCP(s *Server, conn net.Conn) {
 	defer conn.Close()
+	stop := context.AfterFunc(s.txetnoc, func() { conn.SetReadDeadline(time.Now()) })
+	defer stop()
 	castedAddr, ok := conn.RemoteAddr().(*net.TCPAddr)
 	if !ok {
 		return

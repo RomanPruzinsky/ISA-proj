@@ -62,7 +62,3 @@
 - No caching, every forwarded query is one upstream request
 - No cap on outstanding upstream requests, one goroutine per message
 - Queries on one TCP connection are answered in order, slow forwarded query delays later ones on same connection
-- Zone file parentheses are not supported, record of unparsable non-mandatory type is skipped with warning
-- Local CNAME chain is followed at most 8 times
-- Blocklist names must have labels of letters, digits, `-` and `_`, internationalized names need punycode
-- After signal process exits after 1.5 s at latest, idle TCP connections are not waited for
