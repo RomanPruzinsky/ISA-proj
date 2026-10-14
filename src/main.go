@@ -48,7 +48,7 @@ func main() {
 
 			<-stop
 
-			time.AfterFunc(limits.SHUTDOWN_TIMEOUT_SECONDS*time.Millisecond, func() {
+			time.AfterFunc(limits.SHUTDOWN_TIMEOUT_MILLISECONDS*time.Millisecond, func() {
 				os.Exit(exit.ALL_GOOD)
 			})
 
