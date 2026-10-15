@@ -72,10 +72,10 @@ Dependencies are downloaded by `go` from `go.mod` / `go.sum` (internet access re
 
 ## Libraries used
 
-| Library                                                 | Version | License      | Responsibility                                                                                                   |
-| :------------------------------------------------------ | :------ | :----------- | :--------------------------------------------------------------------------------------------------------------- |
-| [github.com/miekg/dns](https://github.com/miekg/dns)    | v1.1.73 | BSD-3-Clause | Handles DNS wire format and zone-record syntax                                                                   |
-| [golang.org/x/net](https://pkg.go.dev/golang.org/x/net) | v0.57.0 | BSD-3-Clause | Wraps UDP sockets and exposes per-packet control messages, which carry the destination address of each datagram. |
+| Library                                                  | Version | License      | Responsibility                                                                                                   |
+| :------------------------------------------------------- | :------ | :----------- | :--------------------------------------------------------------------------------------------------------------- |
+| [github.com/miekg/dns](https://github.com/miekg/dns) [8] | v1.1.73 | BSD-3-Clause | Handles DNS wire format and zone-record syntax                                                                   |
+| [golang.org/x/net](https://pkg.go.dev/golang.org/x/net)  | v0.57.0 | BSD-3-Clause | Wraps UDP sockets and exposes per-packet control messages, which carry the destination address of each datagram. |
 
 ## Important design decisions
 
@@ -99,6 +99,7 @@ Both are stored in `trie` ([trie.go](src/trie/trie.go)). Domain name space is a 
 - `CNAME` chain: followed max 8 hops, loop or target outside zones ends it with `NOERROR`, last name decides `RCODE`
 - negative answers: `NOERROR` if name exists (also as ancestor), else `NXDOMAIN`, both with `SOA` in authority
 - optional types: all parsable by `miekg/dns` are served, others skipped with warning
+- zone file checks: one type at one owner must have same TTL [5], `CNAME` owner has no other records
 
 ### DoH upstream
 
@@ -122,11 +123,29 @@ Both are stored in `trie` ([trie.go](src/trie/trie.go)). Domain name space is a 
 > - software: Debian 13 (Linux 6.12.111), DiG 9.20.29, Go 1.25.0, `dev-envs` commit `9aff6a51c50002d880b189657f37eff14a880413`
 > - topology: `dig` and proxy on same machine (loopback), upstream `https://dns.google/dns-query` over Internet (VPN active)
 
-Tested on TODO machine
-
 ### Unit and integration tests
 
-TODO: `make test`, which files test what (see `ASSIGNMENT/MUSTs.md` for MUST to test mapping)
+`make test` runs `go test -count=1 ./src/...`, currently 95 tests, all pass.
+
+Tests were made with help of AI (see Use of AI), I specified what is tested. Every test file starts with AI mark, `TestAiTestsMarked` checks it
+
+| File                                                              | Tests                                                                                                                                                                                   |
+| :---------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/ZT_main_test.go`                                             | built binary as black box: exit codes `64`, `69`, `78`, `SIGINT`/`SIGTERM`, `SIGPIPE`, start-up time, `listening on` lines, query log format, `SSL_CERT_FILE`, examples from assignment |
+| `src/ZT_build_test.go`                                            | `make` builds executable, `make NixDevShellName`, `make zip` archive content, UTF-8 sources, AI mark in tests                                                                           |
+| `src/config/ZT_parse_test.go`                                     | arguments: defaults, values, repeated or out of range options, bad files                                                                                                                |
+| `src/config/zone/ZT_zone_test.go`                                 | zone files: owner forms, `$ORIGIN`/`$TTL`, nested zones, unsupported types, every format error                                                                                          |
+| `src/config/blocklist/ZT_blocklist_test.go`                       | blocklists: hosts format, comments, names in zones skipped, errors                                                                                                                      |
+| `src/trie/ZT_trie_test.go`                                        | longest match, overwrite, empty trie                                                                                                                                                    |
+| `src/server/ZT_processMessage_test.go`                            | message processing steps 1 - 9 of assignment, one test each                                                                                                                             |
+| `src/server/ZT_localResponse_test.go`                             | local answers: type, `ANY`, `CNAME` chain, negative answers, TTL, blocked names                                                                                                         |
+| `src/server/ZT_buildResponses_test.go`, `ZT_udpLimitting_test.go` | response header, UDP limit and `TC` header-only response                                                                                                                                |
+| `src/server/ZT_doh_test.go`                                       | forwarding to fake upstream (`httptest`): `POST` headers, unchanged query and response, ID, redirects, TLS verification, `HTTP/1.1`, parallel queries, one request per query            |
+| `src/server/ZT_listener_test.go`                                  | UDP reply from receiving socket, consecutive TCP queries, idle and client close, slow upstream does not delay others, response times                                                    |
+| `src/server/ZT_socketBinding_test.go`                             | UDP and TCP, dual-stack, `-a` family, taken ports, closing releases ports                                                                                                               |
+| `src/consts/qtype`, `src/logger`                                  | type names, escaping of names in log                                                                                                                                                    |
+
+Tests use fake upstreams on loopback (`httptest`), no real upstream on Internet is needed. Statement coverage of `go test -cover`: `server` 91.8 %, `config` 95.6 %, `config/zone`, `config/blocklist`, `trie`, `qtype` 100 %, `main` is tested as separate process, so `go` does not count it
 
 ### Manual tests with `dig`
 
