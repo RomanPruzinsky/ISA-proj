@@ -11,7 +11,7 @@ XLOGIN=xpruzir00
 
 SRC_DIR = src
 
-.PHONY: all $(TARGET) c clean run zip zipp test NixDevShellName shell
+.PHONY: all NixDevShellName shell help $(TARGET) test c clean zip vet
 
 ######################################
 ############## defauls ###############
@@ -28,8 +28,8 @@ shell:
 ######################################
 ################ run #################
 
-run:
-	go run ./$(SRC_DIR) $(ARGS)
+help: all
+	./$(TARGET) -h
 
 ################ run #################
 ######################################
@@ -42,7 +42,7 @@ $(TARGET):
 ######################################
 ################ test ################
 
-test: vet
+test: vet 	# TODO: remove vet
 	go test -count=1 ./$(SRC_DIR)/...
 
 ################ test ################
@@ -56,13 +56,11 @@ clean:
 zip: clean
 	zip -r $(XLOGIN).zip $(SRC_DIR)/ go.mod go.sum Makefile LICENSE README.md CHANGELOG.md
 
-################ misc ################
-######################################
-
-# nix develop ../dev-envs#go
-
 vet:
 	go vet ./$(SRC_DIR)/...
+
+################ misc ################
+######################################
 
 zipp:
 	rm -f $(XLOGIN)_zipp.zip
