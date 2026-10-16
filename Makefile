@@ -1,3 +1,5 @@
+# This Makefile was generated with the help of an AI tool (Claude), based on author's previous IPK project makefiles
+
 ###################
 # subject	ISA
 # task		project

@@ -1,5 +1,7 @@
 # CHANGELOG - ISA proj - xpruzir00
 
+> Structure of this file was generated with help of AI tool (Claude), based on author's previous IPK project changelogs
+
 ## Version 1: Init
 
 - Go project setup

@@ -51,7 +51,7 @@ func Parse(args []string) (Config, ArgsParsingResult) {
 				}
 
 				u, err := url.Parse(value)
-				if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+				if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 					return config, ERROR
 				}
 

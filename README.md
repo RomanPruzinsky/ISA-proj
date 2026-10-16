@@ -13,7 +13,14 @@ Then, acting as server, it listens on set sockets (TCP/UDP, IPv4/IPv6, address +
 
 Developed and tested in `devShell` `go` from [dev-envs](https://git.fit.vutbr.cz/NESFIT/dev-envs), commit `9aff6a51c50002d880b189657f37eff14a880413`.
 
-Use `make shell`, which runs
+Same as evaluation (`dev-envs` is flake registry entry):
+
+```shell
+nix develop dev-envs#isa -c nix develop dev-envs#go -c make
+nix develop dev-envs#isa -c nix develop dev-envs#go -c make test
+```
+
+Locally, use `make shell`, which runs
 
 ```shell
 nix develop ../dev-envs#go
@@ -113,6 +120,8 @@ Both are stored in `trie` ([trie.go](src/trie/trie.go)). Domain name space is a 
 - without `-a`: two UDP sockets (IPv4, IPv6) and one dual-stack TCP socket, if host has no IPv6 proxy runs IPv4 only, but port already taken still exits `69`
 - optional types from zone files (for example `TXT`) are served when `miekg/dns` can parse them
 - HTTP proxy environment variables are ignored, upstream is always contacted directly
+- file-level errors (unreadable file, zone without `SOA`, same apex twice) are reported with line `0`, for example `x.zone:0: zone has no SOA`
+- identical records in zone file are kept and returned as many times as written
 - not implemented `GET`, caching and cap of upstream requests, see Known limitations
 
 ## Tests
@@ -120,7 +129,7 @@ Both are stored in `trie` ([trie.go](src/trie/trie.go)). Domain name space is a 
 > Environment:
 >
 > - machine: Lenovo Yoga Slim 7 ProX 14IAH7, Intel Core i7-12700H (14 cores, 20 threads), 16 GB RAM
-> - software: Debian 13 (Linux 6.12.111), DiG 9.20.29, Go 1.25.0, `dev-envs` commit `9aff6a51c50002d880b189657f37eff14a880413`
+> - software: Debian 13 (Linux 6.12.111), DiG 9.20.26, Go 1.26.7 (both from `devShell` `isa` + `go`), `dev-envs` commit `9aff6a51c50002d880b189657f37eff14a880413`
 > - topology: `dig` and proxy on same machine (loopback), upstream `https://dns.google/dns-query` over Internet (VPN active)
 
 ### Unit and integration tests
@@ -223,6 +232,7 @@ Anthropic Claude Code (Claude Sonnet 5) was used to generate supporting artifact
 - `tests`
 - **research and planning**
 - **Go setup**
+- **code review** - checking whole project against `MUST`s of assignment and guidelines
 
 ## References
 
