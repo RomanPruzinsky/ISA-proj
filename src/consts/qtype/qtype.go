@@ -2,6 +2,7 @@ package qtype
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/miekg/dns"
 )
@@ -38,11 +39,20 @@ const (
 	IXFR Type = Type(dns.TypeIXFR)
 )
 
-// String: Returns IANA mnemonic of `t`, for example `A`, or `TYPE<n>` if it has none
-func (t Type) String() string {
-	name, registered := dns.TypeToString[uint16(t)]
-	if !registered || t == Type(dns.TypeNone) || t == Type(dns.TypeReserved) {
-		return "TYPE" + strconv.Itoa(int(t))
+func TypeToString(t Type) string {
+	for _, registered := range ianaNames {
+		if registered.value == t {
+			return registered.name
+		}
 	}
-	return name
+	return "TYPE" + strconv.Itoa(int(t))
+}
+
+func StringToType(name string) (Type, bool) {
+	for _, registered := range ianaNames {
+		if strings.EqualFold(registered.name, name) {
+			return registered.value, true
+		}
+	}
+	return 0, false
 }

@@ -57,12 +57,12 @@ func parseTtlTypeRdata(params []string, defaultTtl *uint32) (uint32, qtype.Type,
 	if len(params) == 0 {
 		return 0, 0, nil, fmt.Errorf("record no type")
 	}
-	parsedType, registered := dns.StringToType[strings.ToUpper(params[0])]
+	parsedType, registered := qtype.StringToType(params[0])
 	if !registered {
 		return 0, 0, nil, fmt.Errorf("type `%s` non existent", params[0])
 	}
 
-	return ttl, qtype.Type(parsedType), params[1:], nil
+	return ttl, parsedType, params[1:], nil
 }
 
 // mandatoryTypes: Record types that must parse, others are skipped with warning when they do not
@@ -82,7 +82,7 @@ func addRecord(zone *Zone, record recordLine) error {
 		if slices.Contains(mandatoryTypes, record.qType) {
 			return err
 		}
-		print.Err("warning: skipped %s qtype", record.qType)
+		print.Err("warning: skipped %s qtype", qtype.TypeToString(record.qType))
 	}
 
 	err = checkCname(zone, record)
@@ -118,7 +118,10 @@ func addRecord(zone *Zone, record recordLine) error {
 func buildRecord(zone *Zone, record recordLine) (dns.RR, error) {
 	rdata := strings.Join(record.rData, " ")
 	if strings.ContainsAny(rdata, "()") {
-		return nil, fmt.Errorf("parentheses in %s record are not supported", record.qType)
+		return nil, fmt.Errorf(
+			"parentheses in %s record are not supported",
+			qtype.TypeToString(record.qType),
+		)
 	}
 
 	text := fmt.Sprintf(
@@ -126,12 +129,12 @@ func buildRecord(zone *Zone, record recordLine) (dns.RR, error) {
 		helpers.AddTrailingDot(zone.Apex),
 		helpers.AddTrailingDot(record.owner),
 		record.ttl,
-		record.qType,
+		qtype.TypeToString(record.qType),
 		rdata,
 	)
 	rr, err := dns.NewRR(text)
 	if err != nil {
-		return nil, fmt.Errorf("invalid %s record: %s", record.qType, err)
+		return nil, fmt.Errorf("invalid %s record: %s", qtype.TypeToString(record.qType), err)
 	}
 
 	if _, ok := rr.(*dns.SOA); ok {
@@ -172,7 +175,11 @@ func checkTtl(zone *Zone, record recordLine) error {
 	for _, other := range zone.Records[record.owner] {
 		sameType := qtype.Type(other.Header().Rrtype) == record.qType
 		if sameType && other.Header().Ttl != record.ttl {
-			return fmt.Errorf("%s records of `%s` have different TTLs", record.qType, record.owner)
+			return fmt.Errorf(
+				"%s records of `%s` have different TTLs",
+				qtype.TypeToString(record.qType),
+				record.owner,
+			)
 		}
 	}
 	return nil

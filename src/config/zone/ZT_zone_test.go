@@ -161,6 +161,22 @@ func TestLoadSkipsUnsupportedType(t *testing.T) {
 	}
 }
 
+// TestLoadSkipsTypeUnknownToMiekg: Checks registered types that miekg/dns cannot parse are skipped, owner exists
+func TestLoadSkipsTypeUnknownToMiekg(t *testing.T) {
+	content := HEADER + "old IN WKS 192.168.1.1 tcp 25\nnew IN UNECE garbage\n"
+
+	zones, err := Load([]string{writeTemp(t, content)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	z, _ := zones.GetLongest("home.lan")
+	for _, owner := range []string{"old.home.lan", "new.home.lan"} {
+		if !z.Exists(owner) || len(z.Records[owner]) != 0 {
+			t.Errorf("%s should exist without records, has %v", owner, z.Records[owner])
+		}
+	}
+}
+
 // TestLoadNestedZones: Checks longest apex wins among nested zones
 func TestLoadNestedZones(t *testing.T) {
 	outer := writeTemp(t, "$ORIGIN lan.\n$TTL 60\n@ IN SOA ns.lan. a.lan. 1 1 1 1 1\n")

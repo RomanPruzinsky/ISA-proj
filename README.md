@@ -42,13 +42,13 @@ Dependencies are downloaded by `go` from `go.mod` / `go.sum` (internet access re
 
 ## Implemented features && behavior
 
-- Arguments with validation based on assignment [10], wrong arguments exit with `64`
-- UDP and TCP on same port [4, 9], dual-stack without `-a`, specific address(es) `-a`
-- Message verdicts `local`, `blocked` (`NXDOMAIN` for whole subtree [2]), `forwarded`, `invalid` [1, 9], `dropped` and logic behind every decision:
--  - Local answers from zones with `aa`, CNAME chains (max 8 [10]), `ANY` [9], negative answers with `SOA`
+- Arguments with validation based on assignment [11], wrong arguments exit with `64`
+- UDP and TCP on same port [4, 10], dual-stack without `-a`, specific address(es) `-a`
+- Message verdicts `local`, `blocked` (`NXDOMAIN` for whole subtree [2]), `forwarded`, `invalid` [1, 10], `dropped` and logic behind every decision:
+-  - Local answers from zones with `aa`, CNAME chains (max 8 [11]), `ANY` [10], negative answers with `SOA`
 -  - Forwarding using DoH (RFC 8484 `POST` [6]), `SERVFAIL` on failure, timeout `-w`, certificate verification unless `--insecure`
-- `OPT` echo, UDP limit 512 or client size clamped to 512..1232 [3], `TC` header-only response [9], query log on `stdout`
-- Exit codes `0`, `64` (usage), `69` (bind), `78` (files), `808` (internal) [10]
+- `OPT` echo, UDP limit 512 or client size clamped to 512..1232 [3], `TC` header-only response [10], query log on `stdout`
+- Exit codes `0`, `64` (usage), `69` (bind), `78` (files), `808` (internal) [11]
 - `SIGINT`/`SIGTERM` answer in-flight queries `SERVFAIL` and exit `0`
 
 ## Architecture and concurrency
@@ -81,21 +81,21 @@ Dependencies are downloaded by `go` from `go.mod` / `go.sum` (internet access re
 
 | Library                                                  | Version | License      | Responsibility                                                                                                   |
 | :------------------------------------------------------- | :------ | :----------- | :--------------------------------------------------------------------------------------------------------------- |
-| [github.com/miekg/dns](https://github.com/miekg/dns) [8] | v1.1.73 | BSD-3-Clause | Handles DNS wire format and zone-record syntax                                                                   |
+| [github.com/miekg/dns](https://github.com/miekg/dns) [9] | v1.1.73 | BSD-3-Clause | Handles DNS wire format and zone-record syntax                                                                   |
 | [golang.org/x/net](https://pkg.go.dev/golang.org/x/net)  | v0.57.0 | BSD-3-Clause | Wraps UDP sockets and exposes per-packet control messages, which carry the destination address of each datagram. |
 
 ## Important design decisions
 
 ### DNS messages: parsing, building and truncation
 
-- processing order from assignment [10]: shorter than 12 octets or `QR` = 1 `dropped`, `OPCODE` `NOTIMP`, `QDCOUNT` or question or other sections `FORMERR`, `QCLASS` `NOTIMP`, `AXFR`/`IXFR` `REFUSED`, then routing zone - blocklist - upstream
+- processing order from assignment [11]: shorter than 12 octets or `QR` = 1 `dropped`, `OPCODE` `NOTIMP`, `QDCOUNT` or question or other sections `FORMERR`, `QCLASS` `NOTIMP`, `AXFR`/`IXFR` `REFUSED`, then routing zone - blocklist - upstream
 - parsed by hand: header bits, question and skipping of other sections (to check lengths and find single `OPT` with its UDP size), `miekg/dns` only decodes names
 - built by `miekg/dns` (`Msg.Pack`, `SetEdns0`), forwarded responses are relayed as raw bytes, only ID is replaced
-- truncation [3, 9]: UDP response over limit (512, with `OPT` client size clamped to 512..1232) is replaced by header with `TC`, question and own `OPT`, TCP is never truncated
+- truncation [3, 10]: UDP response over limit (512, with `OPT` client size clamped to 512..1232) is replaced by header with `TC`, question and own `OPT`, TCP is never truncated
 
 ### Zones and blocklists
 
-Both are stored in `trie` ([trie.go](src/trie/trie.go)). Domain name space is a tree and domain is its subtree [7], so name is split to labels and reversed (`ads.example.com` is path `com` - `example` - `ads`)
+Both are stored in `trie` ([trie.go](src/trie/trie.go)). Domain name space is a tree and domain is its subtree [8], so name is split to labels and reversed (`ads.example.com` is path `com` - `example` - `ads`)
 
 - zones: node of apex holds `Zone`, `GetLongest` returns deepest zone on path, so longest apex wins
 - blocklists: node marks blocked name, `GetLongest` finds entry only on label boundary, so `ads.example.com` blocks `x.ads.example.com` but not `bads.example.com`
@@ -120,6 +120,7 @@ Both are stored in `trie` ([trie.go](src/trie/trie.go)). Domain name space is a 
 - without `-a`: two UDP sockets (IPv4, IPv6) and one dual-stack TCP socket, if host has no IPv6 proxy runs IPv4 only, but port already taken still exits `69`
 - optional types from zone files (for example `TXT`) are served when `miekg/dns` can parse them
 - HTTP proxy environment variables are ignored, upstream is always contacted directly
+- type mnemonics (query log, zone files) come from own copy of IANA registry [7] in [ianaNames.go](src/consts/qtype/ianaNames.go), because `miekg/dns` misses some registered types
 - file-level errors (unreadable file, zone without `SOA`, same apex twice) are reported with line `0`, for example `x.zone:0: zone has no SOA`
 - identical records in zone file are kept and returned as many times as written
 - not implemented `GET`, caching and cap of upstream requests, see Known limitations
@@ -242,7 +243,8 @@ Anthropic Claude Code (Claude Sonnet 5) was used to generate supporting artifact
 4. DICKINSON, J. et al. _DNS Transport over TCP - Implementation Requirements_. RFC 7766. [online]. Internet Engineering Task Force (IETF), March 2016. ISSN 2070-1721. Available at: https://www.rfc-editor.org/info/rfc7766. [cit. 2026-10-15].
 5. ELZ, R. and R. BUSH. _Clarifications to the DNS Specification_. RFC 2181. [online]. Network Working Group, July 1997. Available at: https://www.rfc-editor.org/info/rfc2181. [cit. 2026-10-15].
 6. HOFFMAN, P. and P. MCMANUS. _DNS Queries over HTTPS (DoH)_. RFC 8484. [online]. Internet Engineering Task Force (IETF), October 2018. ISSN 2070-1721. Available at: https://www.rfc-editor.org/info/rfc8484. [cit. 2026-10-15].
-7. MATOUŠEK, P. _Síťové služby a jejich architektura_. Brno: Nakladatelství Vysokého učení technického v Brně VUTIUM, 2014. 396 p. ISBN 978-80-214-3766-1.
-8. MIEKG. _dns: DNS library in Go_. [online]. GitHub. Version v1.1.73. Available at: https://github.com/miekg/dns. [cit. 2026-10-15].
-9. MOCKAPETRIS, P. _Domain Names - Implementation and Specification_. RFC 1035. [online]. Network Working Group, November 1987. Available at: https://www.rfc-editor.org/info/rfc1035. [cit. 2026-10-15].
-10.   NES@FIT. _ISA Project_. [online]. Faculty of Information Technology, Brno University of Technology. Available at: https://git.fit.vutbr.cz/NESFIT/ISA-Project. [cit. 2026-10-15].
+7. INTERNET ASSIGNED NUMBERS AUTHORITY (IANA). _Domain Name System (DNS) Parameters: Resource Record (RR) TYPEs_. [online]. Last updated 2026-08-28. Available at: https://www.iana.org/assignments/dns-parameters/dns-parameters.xhtml#dns-parameters-4. [cit. 2026-10-16].
+8. MATOUŠEK, P. _Síťové služby a jejich architektura_. Brno: Nakladatelství Vysokého učení technického v Brně VUTIUM, 2014. 396 p. ISBN 978-80-214-3766-1.
+9. MIEKG. _dns: DNS library in Go_. [online]. GitHub. Version v1.1.73. Available at: https://github.com/miekg/dns. [cit. 2026-10-15].
+10. MOCKAPETRIS, P. _Domain Names - Implementation and Specification_. RFC 1035. [online]. Network Working Group, November 1987. Available at: https://www.rfc-editor.org/info/rfc1035. [cit. 2026-10-15].
+11.   NES@FIT. _ISA Project_. [online]. Faculty of Information Technology, Brno University of Technology. Available at: https://git.fit.vutbr.cz/NESFIT/ISA-Project. [cit. 2026-10-15].

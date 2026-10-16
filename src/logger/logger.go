@@ -17,11 +17,11 @@ import (
 func Log(
 	client netip.AddrPort,
 	qname string,
-	qtype qtype.Type,
+	qType qtype.Type,
 	verdict verdict.Verdict,
 	rc rcode.Rcode,
 ) {
-	logOutput(client.String(), escapeName(qname), qtype.String(), verdict, rc.String())
+	logOutput(client.String(), escapeName(qname), qtype.TypeToString(qType), verdict, rc.String())
 }
 
 func LogInvalid(client netip.AddrPort, rc rcode.Rcode) {
