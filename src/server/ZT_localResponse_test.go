@@ -31,6 +31,7 @@ outside IN CNAME www.example.com.
 loop1   IN CNAME loop2
 loop2   IN CNAME loop1
 x.deep  IN A     10.0.0.1
+hop0    IN CNAME hop1
 hop1    IN CNAME hop2
 hop2    IN CNAME hop3
 hop3    IN CNAME hop4
@@ -151,6 +152,7 @@ func TestLocalCnameChain(t *testing.T) {
 		{"outside.home.lan.", dns.TypeA, dns.RcodeSuccess, []uint16{dns.TypeCNAME}, 0},
 		{"loop1.home.lan.", dns.TypeA, dns.RcodeSuccess, []uint16{dns.TypeCNAME, dns.TypeCNAME}, 0},
 		{"hop1.home.lan.", dns.TypeA, dns.RcodeSuccess, append(slices.Repeat([]uint16{dns.TypeCNAME}, 8), dns.TypeA), 0},
+		{"hop0.home.lan.", dns.TypeA, dns.RcodeSuccess, slices.Repeat([]uint16{dns.TypeCNAME}, 8), 1},
 	})
 }
 

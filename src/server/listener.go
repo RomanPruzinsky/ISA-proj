@@ -127,6 +127,9 @@ func processTCP(s *Server, conn net.Conn) {
 
 	for {
 		conn.SetReadDeadline(time.Now().Add(limits.TCP_IDLE_TIMEOUT_SECONDS * time.Second))
+		if s.txetnoc.Err() != nil {
+			return
+		}
 		var length uint16
 		if err := binary.Read(conn, binary.BigEndian, &length); err != nil {
 			return

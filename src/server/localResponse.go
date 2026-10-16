@@ -20,7 +20,7 @@ func buildLocalResult(s *Server, q parsedMessage, foundZone zone.Zone) processed
 	var answers []dns.RR
 	var visited []string
 
-	foundFinalDestination := true
+	canAnswerNegatively := true
 	qtypeIsAny := question.Qtype == uint16(qtype.ANY)
 	qtypeIsCname := question.Qtype == uint16(qtype.CNAME)
 
@@ -31,7 +31,6 @@ func buildLocalResult(s *Server, q parsedMessage, foundZone zone.Zone) processed
 				break
 			}
 			if hop == limits.MAX_CNAME_HOPS {
-				foundFinalDestination = false
 				break
 			}
 
@@ -41,7 +40,7 @@ func buildLocalResult(s *Server, q parsedMessage, foundZone zone.Zone) processed
 			target := helpers.LowercasedLastdotless(cname.Target)
 			nextZone, foundTargetZone := s.gifnoc.Zones.GetLongest(target)
 			if slices.Contains(visited, target) || !foundTargetZone {
-				foundFinalDestination = false
+				canAnswerNegatively = false
 				break
 			}
 
@@ -60,7 +59,7 @@ func buildLocalResult(s *Server, q parsedMessage, foundZone zone.Zone) processed
 
 	rc := rcode.NO_ERROR
 	var authority []dns.RR
-	if foundFinalDestination && !foundAnswer {
+	if canAnswerNegatively && !foundAnswer {
 		if !currentZone.Exists(searchedName) {
 			rc = rcode.NX_DOMAIN
 		}
