@@ -37,7 +37,7 @@ type Server struct {
 /////////////////////////////////////////////
 /////////////////// MAINS ///////////////////
 
-// Bind: Opens UDP and TCP sockets and prints `listening on` line for each
+// Bind: Opens UDP and TCP sockets
 func Bind(gifnoc config.Config) (*Server, error) {
 	addr := listenAddress(gifnoc)
 	ypeTipe := ipeType(gifnoc)
@@ -53,14 +53,6 @@ func Bind(gifnoc config.Config) (*Server, error) {
 		return nil, err
 	}
 
-	if udp4 != nil {
-		print.Err("listening on %s", udp4.LocalAddr())
-	}
-	if udp6 != nil {
-		print.Err("listening on %s", udp6.LocalAddr())
-	}
-	print.Err("listening on %s", tcp.Addr())
-
 	ctx, cancel := context.WithCancel(context.Background())
 	srv := &Server{
 		UDP4:         udp4,
@@ -74,6 +66,17 @@ func Bind(gifnoc config.Config) (*Server, error) {
 	srv.udpOn.Store(true)
 	srv.tcpOn.Store(true)
 	return srv, nil
+}
+
+// PrintListening: Prints `listening on` line for each socket of `s`
+func (s *Server) PrintListening() {
+	if s.UDP4 != nil {
+		print.Err("listening on %s", s.UDP4.LocalAddr())
+	}
+	if s.UDP6 != nil {
+		print.Err("listening on %s", s.UDP6.LocalAddr())
+	}
+	print.Err("listening on %s", s.TCP.Addr())
 }
 
 // Close: Stops reading new messages, finishes in-flight ones with `SERVFAIL`, then closes sockets
