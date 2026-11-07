@@ -117,7 +117,7 @@ Both are stored in `trie` ([trie.go](src/trie/trie.go)). Domain name space is a 
 
 ### Other decisions
 
-- without `-a`: two UDP sockets (IPv4, IPv6) and one dual-stack TCP socket, if host has no IPv6 proxy runs IPv4 only, but port already taken still exits `69`
+- without `-a`: two UDP sockets (IPv4, IPv6) and one dual-stack TCP socket, any bind failure (also host without IPv6) exits `69`
 - optional types from zone files (for example `TXT`) are served when `miekg/dns` can parse them
 - HTTP proxy environment variables are ignored, upstream is always contacted directly
 - type mnemonics (query log, zone files) come from own copy of IANA registry [7] in [ianaNames.go](src/consts/qtype/ianaNames.go), because `miekg/dns` misses some registered types
@@ -135,7 +135,7 @@ Both are stored in `trie` ([trie.go](src/trie/trie.go)). Domain name space is a 
 
 ### Unit and integration tests
 
-`make test` runs `go test -count=1 ./src/...`, currently 95 tests, all pass.
+`make test` runs `go test -count=1 ./src/...`, currently 98 tests, all pass.
 
 Tests were made with help of AI (see Use of AI), I specified what is tested. Every test file starts with AI mark, `TestAiTestsMarked` checks it
 
@@ -231,6 +231,7 @@ Anthropic Claude Code (Claude Sonnet 5) was used to generate supporting artifact
 - `README.md` structure - based on structure of author's own previous IPK project readmes
 - `.gitignore`
 - `tests`
+- [ianaNames.go](src/consts/qtype/ianaNames.go) - table of IANA RR TYPEs transcribed from registry [7] (2026-10-16), updated by Claude Opus 5.5 on 2026-10-26 (`DELEGPARAM`, `DELEG`), code using table is own
 - **research and planning**
 - **Go setup**
 - **code review** - checking whole project against `MUST`s of assignment and guidelines
@@ -243,7 +244,7 @@ Anthropic Claude Code (Claude Sonnet 5) was used to generate supporting artifact
 4. DICKINSON, J. et al. _DNS Transport over TCP - Implementation Requirements_. RFC 7766. [online]. Internet Engineering Task Force (IETF), March 2016. ISSN 2070-1721. Available at: https://www.rfc-editor.org/info/rfc7766. [cit. 2026-10-15].
 5. ELZ, R. and R. BUSH. _Clarifications to the DNS Specification_. RFC 2181. [online]. Network Working Group, July 1997. Available at: https://www.rfc-editor.org/info/rfc2181. [cit. 2026-10-15].
 6. HOFFMAN, P. and P. MCMANUS. _DNS Queries over HTTPS (DoH)_. RFC 8484. [online]. Internet Engineering Task Force (IETF), October 2018. ISSN 2070-1721. Available at: https://www.rfc-editor.org/info/rfc8484. [cit. 2026-10-15].
-7. INTERNET ASSIGNED NUMBERS AUTHORITY (IANA). _Domain Name System (DNS) Parameters: Resource Record (RR) TYPEs_. [online]. Last updated 2026-08-28. Available at: https://www.iana.org/assignments/dns-parameters/dns-parameters.xhtml#dns-parameters-4. [cit. 2026-10-16].
+7. INTERNET ASSIGNED NUMBERS AUTHORITY (IANA). _Domain Name System (DNS) Parameters: Resource Record (RR) TYPEs_. [online]. Last updated 2026-10-16. Available at: https://www.iana.org/assignments/dns-parameters/dns-parameters.xhtml#dns-parameters-4. [cit. 2026-10-26].
 8. MATOUŠEK, P. _Síťové služby a jejich architektura_. Brno: Nakladatelství Vysokého učení technického v Brně VUTIUM, 2014. 396 p. ISBN 978-80-214-3766-1.
 9. MIEKG. _dns: DNS library in Go_. [online]. GitHub. Version v1.1.73. Available at: https://github.com/miekg/dns. [cit. 2026-10-15].
 10. MOCKAPETRIS, P. _Domain Names - Implementation and Specification_. RFC 1035. [online]. Network Working Group, November 1987. Available at: https://www.rfc-editor.org/info/rfc1035. [cit. 2026-10-15].

@@ -3,6 +3,7 @@ package zone
 import (
 	"fmt"
 	"strings"
+	"unicode/utf8"
 	"xpruzir00/isa-proj/src/consts/qtype"
 	"xpruzir00/isa-proj/src/helpers"
 	"xpruzir00/isa-proj/src/trie"
@@ -37,6 +38,9 @@ func Load(allPaths []string) (*trie.Node[Zone], error) {
 		state := &parsingState{zone: &Zone{Records: make(map[string][]dns.RR)}}
 
 		for i, lineEntry := range lines {
+			if !utf8.ValidString(lineEntry) {
+				return nil, helpers.BuildErrorMessage(path, i+1, "line is not valid UTF-8")
+			}
 			line := helpers.RemoveComment(lineEntry, ";")
 			if isWhitespaceOnly(line) {
 				continue

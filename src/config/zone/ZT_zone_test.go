@@ -237,6 +237,8 @@ func TestLoadErrors(t *testing.T) {
 		{"two CNAME", HEADER + "www IN CNAME a\nwww IN CNAME b\n"},
 		{"first record no owner", "   $TTL 60\n"},
 		{"first record no owner SOA", " 60 IN SOA ns. a. 1 1 1 1 1\n"},
+		{"invalid UTF-8", HEADER + "b\xff\xfe IN A 1.1.1.1\n"},
+		{"invalid UTF-8 in comment", HEADER + "www IN A 1.1.1.1 ; \xff\n"},
 	}
 
 	for _, test := range tests {

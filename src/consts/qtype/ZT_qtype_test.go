@@ -16,6 +16,8 @@ func TestTypeToString(t *testing.T) {
 		70:    "ISO",
 		264:   "IPN",
 		32769: "DLV",
+		54:    "DELEGPARAM",
+		61440: "DELEG",
 		0:     "TYPE0",
 		65535: "TYPE65535",
 		65280: "TYPE65280",

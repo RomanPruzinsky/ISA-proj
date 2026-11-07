@@ -1,4 +1,5 @@
 /** This file was generated with the help of an AI tool (Claude) */
+/** Modified by AI tool (Claude) on 2026-10-26T20:34:41+01:00 - added DELEGPARAM and DELEG from IANA registry (https://www.iana.org/assignments/dns-parameters/dns-parameters-4.csv, last updated 2026-10-16) */
 
 package qtype
 
@@ -62,6 +63,7 @@ var ianaNames = []ianaType{
 	{51, "NSEC3PARAM"},
 	{52, "TLSA"},
 	{53, "SMIMEA"},
+	{54, "DELEGPARAM"},
 	{55, "HIP"},
 	{56, "NINFO"},
 	{57, "RKEY"},
@@ -108,4 +110,5 @@ var ianaNames = []ianaType{
 	{264, "IPN"},
 	{32768, "TA"},
 	{32769, "DLV"},
+	{61440, "DELEG"},
 }
