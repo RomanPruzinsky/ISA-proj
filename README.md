@@ -26,8 +26,6 @@ Locally, use `make shell`, which runs
 nix develop ../dev-envs#go
 ```
 
-Alternatively, folder contains `.envrc` for `direnv` - after `direnv allow` shell loads automatically.
-
 ## Build and run
 
 **Build**: `make`
@@ -79,10 +77,11 @@ Dependencies are downloaded by `go` from `go.mod` / `go.sum` (internet access re
 
 ## Libraries used
 
-| Library                                                  | Version | License      | Responsibility                                                                                                   |
-| :------------------------------------------------------- | :------ | :----------- | :--------------------------------------------------------------------------------------------------------------- |
-| [github.com/miekg/dns](https://github.com/miekg/dns) [9] | v1.1.73 | BSD-3-Clause | Handles DNS wire format and zone-record syntax                                                                   |
-| [golang.org/x/net](https://pkg.go.dev/golang.org/x/net)  | v0.57.0 | BSD-3-Clause | Wraps UDP sockets and exposes per-packet control messages, which carry the destination address of each datagram. |
+| Library                                                  | Version   | License      | Responsibility                                                                                                                                     |
+| :------------------------------------------------------- | :-------- | :----------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [github.com/miekg/dns](https://github.com/miekg/dns) [9] | v1.1.73   | BSD-3-Clause | Handles DNS wire format and zone-record syntax                                                                                                     |
+| [golang.org/x/net](https://pkg.go.dev/golang.org/x/net)  | v0.57.0   | BSD-3-Clause | Wraps UDP sockets and exposes per-packet control messages, which carry the destination address of each datagram.                                   |
+| [Go standard library](https://pkg.go.dev/std)            | Go 1.26.7 | BSD-3-Clause | `net` - UDP/TCP sockets, `net/http` - DoH `POST`, connection pool, timeout, `crypto/tls` + `crypto/x509` - TLS handshake, certificate verification |
 
 ## Important design decisions
 
@@ -135,7 +134,7 @@ Both are stored in `trie` ([trie.go](src/trie/trie.go)). Domain name space is a 
 
 ### Unit and integration tests
 
-`make test` runs `go test -count=1 ./src/...`, currently 98 tests, all pass.
+`make test` runs `go test -count=1 ./src/...`, currently 96 tests, all pass.
 
 Tests were made with help of AI (see Use of AI), I specified what is tested. Every test file starts with AI mark, `TestAiTestsMarked` checks it
 
@@ -230,7 +229,7 @@ Anthropic Claude Code (Claude Sonnet 5) was used to generate supporting artifact
 - `CHANGELOG.md` template - based on structure of author's own previous IPK project changelogs
 - `README.md` structure - based on structure of author's own previous IPK project readmes
 - `.gitignore`
-- `tests/`
+- `tests`
 - [ianaNames.go](src/consts/qtype/ianaNames.go) - table of IANA RR TYPEs transcribed from registry [7] (2026-10-16), updated by Claude Opus 5.5 on 2026-10-26 (`DELEGPARAM`, `DELEG`), code using table is own
 - few comments were written by AI because of tight time schedule
 - **research and planning**
