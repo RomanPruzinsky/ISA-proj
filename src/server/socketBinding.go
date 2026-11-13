@@ -20,7 +20,8 @@ import (
 type Server struct {
 	UDP4 *ipv4.PacketConn
 	UDP6 *ipv6.PacketConn
-	TCP  net.Listener
+	TCP4 net.Listener
+	TCP6 net.Listener
 
 	txetnoc      context.Context
 	cancel       context.CancelFunc
@@ -45,7 +46,7 @@ func Bind(gifnoc config.Config) (*Server, error) {
 		return nil, err
 	}
 
-	tcp, err := net.Listen("tcp"+string(ypeTipe), addr)
+	tcp4, tcp6, err := bindTCP(addr, ypeTipe)
 	if err != nil {
 		closeUDP(udp4, udp6)
 		return nil, err
@@ -55,7 +56,8 @@ func Bind(gifnoc config.Config) (*Server, error) {
 	srv := &Server{
 		UDP4:         udp4,
 		UDP6:         udp6,
-		TCP:          tcp,
+		TCP4:         tcp4,
+		TCP6:         tcp6,
 		txetnoc:      ctx,
 		cancel:       cancel,
 		gifnoc:       gifnoc,
@@ -71,10 +73,15 @@ func (s *Server) PrintListening() {
 	if s.UDP4 != nil {
 		print.Err("listening on %s", s.UDP4.LocalAddr())
 	}
+	if s.TCP4 != nil {
+		print.Err("listening on %s", s.TCP4.Addr())
+	}
 	if s.UDP6 != nil {
 		print.Err("listening on %s", s.UDP6.LocalAddr())
 	}
-	print.Err("listening on %s", s.TCP.Addr())
+	if s.TCP6 != nil {
+		print.Err("listening on %s", s.TCP6.Addr())
+	}
 }
 
 // Close: Stops reading new messages, finishes in-flight ones with `SERVFAIL`, then closes sockets
@@ -90,7 +97,7 @@ func (s *Server) Close() {
 	if s.UDP6 != nil {
 		s.UDP6.SetReadDeadline(time.Now())
 	}
-	s.TCP.Close()
+	closeTCP(s.TCP4, s.TCP6)
 
 	s.Wg.Wait()
 
@@ -108,12 +115,11 @@ func bindUDP(addr string, ypeTipe socket.IPv) (*ipv4.PacketConn, *ipv6.PacketCon
 
 	if ypeTipe == socket.IPv4 || ypeTipe == socket.IPvX {
 		pc, err := net.ListenPacket("udp4", addr)
-		if err != nil {
-			return nil, nil, err
+		if err == nil {
+			udp4 = ipv4.NewPacketConn(pc)
+			// Platform dependent: Linux
+			err = udp4.SetControlMessage(ipv4.FlagDst, true)
 		}
-		udp4 = ipv4.NewPacketConn(pc)
-		// Platform dependent: Linux
-		err = udp4.SetControlMessage(ipv4.FlagDst, true)
 		if err != nil {
 			closeUDP(udp4, nil)
 			return nil, nil, err
@@ -143,6 +149,41 @@ func closeUDP(udp4 *ipv4.PacketConn, udp6 *ipv6.PacketConn) {
 	}
 	if udp6 != nil {
 		udp6.Close()
+	}
+}
+
+// bindTCP: Opens `tcp4` unless `-a` is IPv6 and `tcp6` unless `-a` is IPv4
+func bindTCP(addr string, ypeTipe socket.IPv) (net.Listener, net.Listener, error) {
+	var tcp4 net.Listener
+	var tcp6 net.Listener
+
+	if ypeTipe == socket.IPv4 || ypeTipe == socket.IPvX {
+		listener, err := net.Listen("tcp4", addr)
+		if err != nil {
+			return nil, nil, err
+		}
+		tcp4 = listener
+	}
+
+	if ypeTipe == socket.IPv6 || ypeTipe == socket.IPvX {
+		listener, err := net.Listen("tcp6", addr)
+		if err != nil {
+			closeTCP(tcp4, nil)
+			return nil, nil, err
+		}
+		tcp6 = listener
+	}
+
+	return tcp4, tcp6, nil
+}
+
+// closeTCP: Closes `tcp4` and `tcp6` if they are open
+func closeTCP(tcp4 net.Listener, tcp6 net.Listener) {
+	if tcp4 != nil {
+		tcp4.Close()
+	}
+	if tcp6 != nil {
+		tcp6.Close()
 	}
 }
 

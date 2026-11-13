@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
 	"xpruzir00/isa-proj/src/consts/limits"
 	"xpruzir00/isa-proj/src/consts/print"
 	"xpruzir00/isa-proj/src/consts/qtype"
@@ -100,7 +99,7 @@ func addRecord(zone *Zone, record recordLine) error {
 		return nil
 	}
 
-	if soa, ok := rr.(*dns.SOA); ok {
+	if soa, isSoa := rr.(*dns.SOA); isSoa {
 		if zone.Soa != nil {
 			return fmt.Errorf("zone has more than one SOA")
 		}
@@ -190,19 +189,6 @@ func keepOwner(zone *Zone, owner string) {
 	if _, owned := zone.Records[owner]; !owned {
 		zone.Records[owner] = nil
 	}
-}
-
-// lineStartsEmpty: Returns line with trimmed starting whitespaces and whether it trimmed something
-func lineStartsEmpty(line string) (string, bool) {
-	if unicode.IsSpace(rune(line[0])) {
-		return strings.TrimLeftFunc(line, unicode.IsSpace), true
-	}
-	return line, false
-}
-
-// isWhitespaceOnly: Whether `line` contains only whitespaces
-func isWhitespaceOnly(line string) bool {
-	return strings.TrimSpace(line) == ""
 }
 
 /////////////// LINE PARSE //////////////

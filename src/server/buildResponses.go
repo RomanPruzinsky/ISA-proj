@@ -23,10 +23,7 @@ func (q parsedMessage) result(tridrev verdict.Verdict, rc rcode.Rcode) processed
 
 // resultFromReply: Returns result of `q` with packed `reply` and `tridrev`
 func (q parsedMessage) resultFromReply(reply dns.Msg, tridrev verdict.Verdict) processedMessageResult {
-	response, err := reply.Pack()
-	if err != nil {
-		response = nil
-	}
+	response, _ := reply.Pack()
 
 	return processedMessageResult{
 		query:    q,

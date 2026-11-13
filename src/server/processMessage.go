@@ -1,7 +1,6 @@
 package server
 
 import (
-	"net/netip"
 	"xpruzir00/isa-proj/src/consts/limits"
 	"xpruzir00/isa-proj/src/consts/qtype"
 	"xpruzir00/isa-proj/src/consts/rcode"
@@ -18,8 +17,8 @@ type processedMessageResult struct {
 	rcode    rcode.Rcode
 }
 
-// processMessage: Runs message processing checks on `message` received from `client`
-func processMessage(s *Server, message []byte, client netip.AddrPort) processedMessageResult {
+// processMessage: Runs message processing checks on `message`
+func processMessage(s *Server, message []byte) processedMessageResult {
 	// 1. shorter than 12 octets → `dropped`
 	if len(message) < limits.MIN_MESSAGE_OCTETS {
 		return makeDroppedResult()
@@ -37,7 +36,7 @@ func processMessage(s *Server, message []byte, client netip.AddrPort) processedM
 	}
 
 	// 4. `QDCOUNT` ≠ 1 → `invalid`, `FORMERR` (RFC 9619; `QDCOUNT` = 0 by this specification)
-	if helpers.Uint16At(message, 4) != 1 {
+	if !helpers.IsQdCount(message) {
 		return q.result(verdict.INVALID, rcode.FORM_ERR)
 	}
 

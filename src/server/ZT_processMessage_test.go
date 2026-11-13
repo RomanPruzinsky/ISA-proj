@@ -4,7 +4,6 @@ package server
 
 import (
 	"encoding/binary"
-	"net/netip"
 	"slices"
 	"testing"
 	"xpruzir00/isa-proj/src/consts/limits"
@@ -13,8 +12,6 @@ import (
 	"xpruzir00/isa-proj/src/consts/verdict"
 	"xpruzir00/isa-proj/src/helpers"
 )
-
-var testClient = netip.MustParseAddrPort("127.0.0.1:1234")
 
 var exampleName = []byte{7, 'e', 'x', 'a', 'm', 'p', 'l', 'e', 3, 'c', 'o', 'm', 0}
 
@@ -66,7 +63,7 @@ func join(parts ...[]byte) []byte {
 func checkDropped(t *testing.T, cases []stepCase) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			result := processMessage(nil, test.message, testClient)
+			result := processMessage(nil, test.message)
 			if result.verdict != verdict.DROPPED || result.response != nil {
 				t.Errorf("got %s, response %v", result.verdict, result.response)
 			}
@@ -78,7 +75,7 @@ func checkDropped(t *testing.T, cases []stepCase) {
 func checkInvalid(t *testing.T, want rcode.Rcode, cases []stepCase) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			result := processMessage(nil, test.message, testClient)
+			result := processMessage(nil, test.message)
 			if result.verdict != verdict.INVALID || result.rcode != want {
 				t.Fatalf("got %s %s", result.verdict, result.rcode)
 			}
@@ -253,7 +250,7 @@ func TestStep9Routing(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			result := processMessage(newTestServer(t, "http://127.0.0.1:1"), test.message, testClient)
+			result := processMessage(newTestServer(t, "http://127.0.0.1:1"), test.message)
 			if result.verdict == verdict.INVALID {
 				t.Errorf("got %s %s", result.verdict, result.rcode)
 			}

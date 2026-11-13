@@ -12,14 +12,17 @@ const (
 	// MAX_MESSAGE_OCTETS: longest valid DNS message, also size of UDP read buffer
 	MAX_MESSAGE_OCTETS = 65535
 
-	// MAX_NAME_OCTETS: name longer than this does not parse
-	MAX_NAME_OCTETS = 255
-
 	// MAX_LABEL_OCTETS: label length octet 64..191 does not parse
 	MAX_LABEL_OCTETS = 63
 
 	// OPCODE_QUERY: `OPCODE` ≠ `QUERY` → `invalid`, `NOTIMP`
 	OPCODE_QUERY = dns.OpcodeQuery
+
+	// OPCODE_MASK: 4 OPCODE bits of header octet 2 after shift
+	OPCODE_MASK = 0b1111
+
+	// RCODE_MASK: 4 RCODE bits of header octet 3
+	RCODE_MASK = 0b1111
 
 	// CLASS_IN: `QCLASS` ≠ `IN` (including `ANY`) → `invalid`, `NOTIMP`
 	CLASS_IN = dns.ClassINET

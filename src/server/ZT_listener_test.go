@@ -27,8 +27,8 @@ func startServer(t *testing.T, cfg config.Config, address string) *Server {
 		t.Fatal(err)
 	}
 	t.Cleanup(srv.Close)
-	go ListenUDP(srv)
-	go ListenTCP(srv)
+	ListenUDP(srv)
+	ListenTCP(srv)
 	return srv
 }
 

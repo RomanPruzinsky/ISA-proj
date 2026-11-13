@@ -5,7 +5,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"xpruzir00/isa-proj/src/config/zone"
 	"xpruzir00/isa-proj/src/consts/limits"
 	"xpruzir00/isa-proj/src/helpers"
 	"xpruzir00/isa-proj/src/trie"
@@ -15,7 +14,7 @@ import (
 ///////////////// MAIN //////////////////
 
 // Load: Parses blocklist files `paths` into trie of blocked names, error is `<file>:<line>: <message>`
-func Load(allPaths []string, zones *trie.Node[zone.Zone]) (*trie.Node[struct{}], error) {
+func Load(allPaths []string) (*trie.Node[struct{}], error) {
 	blocked := trie.New[struct{}]()
 
 	for _, path := range allPaths {
@@ -41,10 +40,6 @@ func Load(allPaths []string, zones *trie.Node[zone.Zone]) (*trie.Node[struct{}],
 					return nil, helpers.BuildErrorMessage(path, i+1, fmt.Sprintf("invalid name %q", address))
 				}
 				if isDigitsAndDotsOnlyOrLocalhost(name) {
-					continue
-				}
-
-				if _, found := zones.GetLongest(name); found {
 					continue
 				}
 

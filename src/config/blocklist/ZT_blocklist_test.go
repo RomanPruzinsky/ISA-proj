@@ -7,18 +7,17 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"xpruzir00/isa-proj/src/config/zone"
 	"xpruzir00/isa-proj/src/trie"
 )
 
-// loadContent: Loads blocklist with `content` and empty zones
+// loadContent: Loads blocklist with `content`
 func loadContent(t *testing.T, content string) (*trie.Node[struct{}], error) {
 	path := filepath.Join(t.TempDir(), "list")
 	err := os.WriteFile(path, []byte(content), 0o644)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Load([]string{path}, trie.New[zone.Zone]())
+	return Load([]string{path})
 }
 
 // TestLoadBlocked: Checks which names end up blocked and which are ignored
@@ -105,7 +104,7 @@ func TestLoadMoreFiles(t *testing.T) {
 	os.WriteFile(first, []byte("one.example.com\n"), 0o644)
 	os.WriteFile(second, []byte("two.example.com\n"), 0o644)
 
-	blocked, err := Load([]string{first, second}, trie.New[zone.Zone]())
+	blocked, err := Load([]string{first, second})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,26 +112,6 @@ func TestLoadMoreFiles(t *testing.T) {
 		if _, found := blocked.GetLongest(name); !found {
 			t.Errorf("%s should be blocked", name)
 		}
-	}
-}
-
-// TestLoadSkipsZoneNames: Checks names inside loaded zone are not blocked
-func TestLoadSkipsZoneNames(t *testing.T) {
-	zones := trie.New[zone.Zone]()
-	zones.Insert("home.lan", zone.Zone{Apex: "home.lan"})
-
-	path := filepath.Join(t.TempDir(), "list")
-	os.WriteFile(path, []byte("nas.home.lan\nads.example.com\n"), 0o644)
-
-	blocked, err := Load([]string{path}, zones)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, found := blocked.GetLongest("nas.home.lan"); found {
-		t.Errorf("nas.home.lan is in zone, should not be blocked")
-	}
-	if _, found := blocked.GetLongest("ads.example.com"); !found {
-		t.Errorf("ads.example.com should be blocked")
 	}
 }
 
@@ -184,7 +163,7 @@ func TestLoadErrors(t *testing.T) {
 
 // TestLoadMissingFile: Checks unreadable file is error
 func TestLoadMissingFile(t *testing.T) {
-	_, err := Load([]string{"/nonexistent"}, trie.New[zone.Zone]())
+	_, err := Load([]string{"/nonexistent"})
 	if err == nil {
 		t.Errorf("expected error")
 	}

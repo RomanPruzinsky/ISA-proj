@@ -45,8 +45,8 @@ func main() {
 
 			srv.PrintListening()
 
-			go server.ListenUDP(srv)
-			go server.ListenTCP(srv)
+			server.ListenUDP(srv)
+			server.ListenTCP(srv)
 
 			<-stop
 

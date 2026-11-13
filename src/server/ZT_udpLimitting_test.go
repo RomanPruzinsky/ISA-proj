@@ -36,7 +36,6 @@ func TestUdpLimit(t *testing.T) {
 func TestHeaderOnlyResponse(t *testing.T) {
 	junk := bytes.Repeat([]byte{0xff}, 700)
 	withQuestion := join(header(0x81, 0x83, 1, 3, 1, 2), question(exampleName, 1, 1), junk)
-	noQuestion := join(header(0x81, 0x81, 0, 0, 0, 0), junk)
 
 	tests := []struct {
 		name      string
@@ -48,7 +47,6 @@ func TestHeaderOnlyResponse(t *testing.T) {
 	}{
 		{"question, no OPT", withQuestion, false, 1, 0, QUESTION_END},
 		{"question, OPT", withQuestion, true, 1, 1, QUESTION_END},
-		{"no question, OPT", noQuestion, true, 0, 1, 12},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

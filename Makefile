@@ -44,7 +44,7 @@ $(TARGET):
 ######################################
 ################ test ################
 
-test: vet 	# TODO: remove vet
+test:
 	go test -count=1 ./$(SRC_DIR)/...
 
 ################ test ################
@@ -63,8 +63,3 @@ vet:
 
 ################ misc ################
 ######################################
-
-zipp:
-	rm -f $(XLOGIN)_zipp.zip
-	zip -r $(XLOGIN)_zipp.zip . -x "ipk*" "goDemo/*" "dev-envs/*" ".direnv/*" ".git/*" "$(TARGET)" "*.zip" CLAUDE.md
-	cp $(XLOGIN)_zipp.zip ~/Downloads/

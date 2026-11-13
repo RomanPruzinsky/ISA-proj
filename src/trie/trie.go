@@ -33,13 +33,13 @@ func (root *Node[T]) Insert(name string, value T) {
 
 func (root *Node[T]) GetLongest(name string) (value T, found bool) {
 	elements := splitAndReverse(name)
-	var lastMatching *T = nil
+	var lastMatching *T
 	current := root
 
 	for _, el := range elements {
 		child := current.childrens[el]
 		if child == nil {
-			return returnLongestResult(lastMatching, value)
+			break
 		}
 
 		if child.value != nil {
@@ -49,14 +49,10 @@ func (root *Node[T]) GetLongest(name string) (value T, found bool) {
 		current = child
 	}
 
-	return returnLongestResult(lastMatching, value)
-}
-
-func returnLongestResult[T any](lastMatching *T, value T) (T, bool) {
-	if lastMatching != nil {
-		return *lastMatching, true
+	if lastMatching == nil {
+		return value, false
 	}
-	return value, false
+	return *lastMatching, true
 }
 
 func splitAndReverse(name string) []string {

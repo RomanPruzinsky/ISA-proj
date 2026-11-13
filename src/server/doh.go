@@ -22,8 +22,7 @@ func forwardQuery(s *Server, originalMessage parsedMessage) processedMessageResu
 		return originalMessage.result(verdict.FORWARDED, rcode.SERV_FAIL)
 	}
 
-	newMessage := make([]byte, len(originalMessage.raw))
-	copy(newMessage, originalMessage.raw)
+	newMessage := bytes.Clone(originalMessage.raw)
 
 	newMessage[0] = 0
 	newMessage[1] = 0
@@ -62,7 +61,10 @@ func forwardQuery(s *Server, originalMessage parsedMessage) processedMessageResu
 
 	binary.BigEndian.PutUint16(responseBody, originalMessage.id)
 
-	result := originalMessage.result(verdict.FORWARDED, rcode.Rcode(responseBody[3]&0b0000_1111))
+	result := originalMessage.result(
+		verdict.FORWARDED,
+		rcode.Rcode(helpers.GetRcode(responseBody[3])),
+	)
 	result.response = responseBody
 	return result
 }
@@ -90,7 +92,7 @@ func isValidResponse(body []byte, question dns.Question) bool {
 	b2 := body[2]
 	if !helpers.GetQrcode(b2) ||
 		helpers.GetOpcode(b2) != limits.OPCODE_QUERY ||
-		helpers.Uint16At(body, 4) != 1 {
+		!helpers.IsQdCount(body) {
 		return false
 	}
 

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -44,8 +45,7 @@ func listenUDP4(s *Server, pc *ipv4.PacketConn) {
 			continue
 		}
 
-		message := helpers.BytesArrayOfLength(n)
-		copy(message, content[:n])
+		message := bytes.Clone(content[:n])
 		s.Wg.Go(func() {
 			processUDP(s, message, addr, func(response []byte) {
 				pc.WriteTo(response, &ipv4.ControlMessage{Src: cm.Dst}, addr)
@@ -67,8 +67,7 @@ func listenUDP6(s *Server, pc *ipv6.PacketConn) {
 			continue
 		}
 
-		message := helpers.BytesArrayOfLength(n)
-		copy(message, content[:n])
+		message := bytes.Clone(content[:n])
 		s.Wg.Go(func() {
 			processUDP(s, message, addr, func(response []byte) {
 				pc.WriteTo(response, &ipv6.ControlMessage{Src: cm.Dst}, addr)
@@ -77,10 +76,20 @@ func listenUDP6(s *Server, pc *ipv6.PacketConn) {
 	}
 }
 
-// ListenTCP: Listens on TCP and does all processing + response
+// ListenTCP: Starts listening goroutine on each open TCP socket
 func ListenTCP(s *Server) {
+	if s.TCP4 != nil {
+		go listenTCP(s, s.TCP4)
+	}
+	if s.TCP6 != nil {
+		go listenTCP(s, s.TCP6)
+	}
+}
+
+// listenTCP: Accepts connections on `listener`, each is processed in own goroutine
+func listenTCP(s *Server, listener net.Listener) {
 	for s.tcpOn.Load() {
-		conn, err := s.TCP.Accept()
+		conn, err := listener.Accept()
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				return
@@ -103,7 +112,7 @@ func processUDP(s *Server, message []byte, addr net.Addr, send func([]byte)) {
 	}
 	client := normalizeClient(castedAddr.AddrPort())
 
-	processed := processMessage(s, message, client)
+	processed := processMessage(s, message)
 	if processed.response != nil {
 		response := processed.response
 		if len(response) > udpLimitted(processed.query.udpSize) {
@@ -140,7 +149,7 @@ func processTCP(s *Server, conn net.Conn) {
 			return
 		}
 
-		processed := processMessage(s, message, client)
+		processed := processMessage(s, message)
 		if processed.response == nil {
 			logResult(client, processed)
 			return

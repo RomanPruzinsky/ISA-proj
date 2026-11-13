@@ -25,12 +25,9 @@ func buildLocalResult(s *Server, q parsedMessage, foundZone zone.Zone) processed
 	qtypeIsCname := question.Qtype == uint16(qtype.CNAME)
 
 	if !qtypeIsCname && !qtypeIsAny {
-		for hop := range limits.MAX_CNAME_HOPS + 1 {
+		for range limits.MAX_CNAME_HOPS {
 			cname := findCname(currentZone.Records[searchedName])
 			if cname == nil {
-				break
-			}
-			if hop == limits.MAX_CNAME_HOPS {
 				break
 			}
 

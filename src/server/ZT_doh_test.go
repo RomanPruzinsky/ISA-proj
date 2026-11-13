@@ -84,7 +84,7 @@ func echoUpstream(t *testing.T, delay time.Duration, count *atomic.Int32) *httpt
 func checkServfail(t *testing.T, s *Server, message []byte) time.Duration {
 	t.Helper()
 	start := time.Now()
-	result := processMessage(s, message, testClient)
+	result := processMessage(s, message)
 	if result.verdict != verdict.FORWARDED || result.rcode != rcode.SERV_FAIL {
 		t.Errorf("got %s %s", result.verdict, result.rcode)
 	}
@@ -126,7 +126,7 @@ func TestForwardSuccess(t *testing.T) {
 	var received []byte
 	upstream := fakeUpstream(t, http.StatusOK, answer(3, exampleName), &received)
 
-	result := processMessage(newTestServer(t, upstream.URL), query(), testClient)
+	result := processMessage(newTestServer(t, upstream.URL), query())
 
 	if result.verdict != verdict.FORWARDED || result.rcode != rcode.NX_DOMAIN {
 		t.Fatalf("got %s %s", result.verdict, result.rcode)
@@ -144,7 +144,7 @@ func TestForwardQnameCaseInsensitive(t *testing.T) {
 	upperName := []byte{7, 'E', 'X', 'A', 'M', 'P', 'L', 'E', 3, 'C', 'O', 'M', 0}
 	upstream := fakeUpstream(t, http.StatusOK, answer(0, upperName), nil)
 
-	result := processMessage(newTestServer(t, upstream.URL), query(), testClient)
+	result := processMessage(newTestServer(t, upstream.URL), query())
 
 	if result.rcode != rcode.NO_ERROR {
 		t.Errorf("got %s", result.rcode)
@@ -186,7 +186,7 @@ func TestForwardPostHeaders(t *testing.T) {
 	}))
 	t.Cleanup(upstream.Close)
 
-	processMessage(newTestServer(t, upstream.URL+"/dns-query"), query(), testClient)
+	processMessage(newTestServer(t, upstream.URL+"/dns-query"), query())
 
 	if method != http.MethodPost || path != "/dns-query" {
 		t.Errorf("got %s %s", method, path)
@@ -202,7 +202,7 @@ func TestForwardQueryUnchanged(t *testing.T) {
 	upstream := fakeUpstream(t, http.StatusInternalServerError, nil, &received)
 	message := join(header(0x01, 0x10, 1, 0, 0, 1), question(exampleName, 1, 1), rootOpt)
 
-	processMessage(newTestServer(t, upstream.URL), message, testClient)
+	processMessage(newTestServer(t, upstream.URL), message)
 
 	if !bytes.Equal(received[2:], message[2:]) {
 		t.Errorf("query changed:\n% x\n% x", received, message)
@@ -217,7 +217,7 @@ func TestForwardResponseUnchanged(t *testing.T) {
 	for _, status := range []int{http.StatusOK, http.StatusNonAuthoritativeInfo} {
 		upstream := fakeUpstream(t, status, body, nil)
 
-		result := processMessage(newTestServer(t, upstream.URL), query(), testClient)
+		result := processMessage(newTestServer(t, upstream.URL), query())
 
 		if result.verdict != verdict.FORWARDED || result.rcode != rcode.NX_DOMAIN {
 			t.Errorf("status %d: got %s %s", status, result.verdict, result.rcode)
@@ -241,7 +241,7 @@ func TestForwardSameIdTwoClients(t *testing.T) {
 	responses := make([][]byte, len(questions))
 	for i, own := range questions {
 		wg.Go(func() {
-			responses[i] = processMessage(s, join(header(0x01, 0, 1, 0, 0, 0), own), testClient).response
+			responses[i] = processMessage(s, join(header(0x01, 0, 1, 0, 0, 0), own)).response
 		})
 	}
 	wg.Wait()
@@ -319,7 +319,7 @@ func TestForwardTlsVerification(t *testing.T) {
 
 	cfg := testConfig(t, upstream.URL)
 	cfg.Insecure = true
-	result := processMessage(serverOf(cfg), query(), testClient)
+	result := processMessage(serverOf(cfg), query())
 	if result.verdict != verdict.FORWARDED || result.rcode != rcode.NO_ERROR {
 		t.Errorf("--insecure: got %s %s", result.verdict, result.rcode)
 	}
@@ -341,7 +341,7 @@ func TestForwardHttp11Only(t *testing.T) {
 		cfg := testConfig(t, upstream)
 		cfg.Insecure = true
 
-		result := processMessage(serverOf(cfg), query(), testClient)
+		result := processMessage(serverOf(cfg), query())
 
 		if result.rcode != rcode.NO_ERROR || protocol.Load() != 1 {
 			t.Errorf("%s: got %s over HTTP/%d", upstream, result.rcode, protocol.Load())
@@ -358,7 +358,7 @@ func TestForwardParallel(t *testing.T) {
 	start := time.Now()
 	for range 64 {
 		wg.Go(func() {
-			if processMessage(s, query(), testClient).rcode != rcode.NO_ERROR {
+			if processMessage(s, query()).rcode != rcode.NO_ERROR {
 				failed.Add(1)
 			}
 		})
@@ -379,7 +379,7 @@ func TestForwardOneRequestPerQuery(t *testing.T) {
 	s := newTestServer(t, echoUpstream(t, 0, &requests).URL)
 
 	for range 3 {
-		processMessage(s, query(), testClient)
+		processMessage(s, query())
 	}
 
 	if requests.Load() != 3 {

@@ -77,7 +77,7 @@ func ask(t *testing.T, s *Server, query *dns.Msg) (processedMessageResult, *dns.
 	if err != nil {
 		t.Fatal(err)
 	}
-	result := processMessage(s, raw, testClient)
+	result := processMessage(s, raw)
 	response := new(dns.Msg)
 	if err := response.Unpack(result.response); err != nil {
 		t.Fatalf("bad response: %v", err)

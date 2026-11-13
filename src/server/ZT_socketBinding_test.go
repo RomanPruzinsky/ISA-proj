@@ -37,9 +37,13 @@ func requireIPv6(t *testing.T) {
 	l.Close()
 }
 
-// tcpPort: Port of TCP socket
+// tcpPort: Port of TCP socket, IPv4 one if open
 func tcpPort(srv *Server) int {
-	return srv.TCP.Addr().(*net.TCPAddr).Port
+	tcp := srv.TCP4
+	if tcp == nil {
+		tcp = srv.TCP6
+	}
+	return tcp.Addr().(*net.TCPAddr).Port
 }
 
 // udpPort: Port of UDP socket
@@ -89,7 +93,7 @@ func TestDefaultIsDualStack(t *testing.T) {
 	if !canDial("127.0.0.1", tcpPort(srv)) {
 		t.Error("IPv4 refused")
 	}
-	if !canDial("::1", tcpPort(srv)) {
+	if !canDial("::1", srv.TCP6.Addr().(*net.TCPAddr).Port) {
 		t.Error("IPv6 refused")
 	}
 }
